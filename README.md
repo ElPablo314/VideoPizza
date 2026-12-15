@@ -1,97 +1,103 @@
-<p align="center"><img src="guide/img/icona.png" width="140" alt="VideoPizza"></p>
+<p align="center"><img src="guide/img/icon.png" width="140" alt="VideoPizza"></p>
 
 # VideoPizza
 
-**Media server gratuito per spettacoli dal vivo**, per Windows: palco in 3D, timeline a battiti,
-mapping su schermi LED e proiettori, uscite su display e in rete con NDI.
+**A free media server for live shows**, for Windows: a 3D stage, a beat-based timeline,
+mapping onto LED screens and projectors, and outputs to displays and to the network over NDI.
 
 ![VideoPizza](guide/img/01-stage.jpg)
 
-## Cosa fa
+## What it does
 
-- **Stage 3D**: schermi LED, superfici di proiezione e proiettori con il loro fascio, il pubblico.
-  Sugli schermi vedi già il contenuto che stai programmando.
-- **Timeline a battiti** (BPM, battute, sezioni, cue) con layer, keyframe, più tracce insieme,
-  play/loop di sezione.
-- **Layer**: video (anche HAP e 4K, decodifica sulla scheda video), immagini, audio, colori,
-  gradienti, strobo, chevron, pattern di test, rumore, caleidoscopio, **ingressi live** (schede
-  di acquisizione, webcam) e **ingressi NDI**.
-- **Mapping**: uscite virtuali fatte di regioni, con keystone, warp e point correction; video
-  spalmato su più schermi.
-- **Uscite**: a tutto schermo sui display collegati e in rete come sorgenti **NDI**.
-- **Timecode** MTC e LTC, **controllo MIDI** con apprendimento.
-- **Show mode**: blocca il computer sullo spettacolo (niente notifiche, standby o Alt+Tab).
-- **Chat con Claude** e server **MCP** (`videopizza-mcp.exe`): comandi a parole, dal caricare
-  i video di una cartella al creare schermi e uscite.
+- **3D stage**: LED screens, projection surfaces, projectors with their beams, and the audience.
+  The screens already show the content you are programming.
+- **Beat-based timeline** (BPM, bars, sections, cues) with layers, keyframes, several tracks at
+  once, and section play/loop.
+- **Layers**: video (including HAP and 4K, decoded on the graphics card), pictures, audio, colours,
+  gradients, strobe, chevron, test patterns, noise, kaleidoscope, **live inputs** (capture cards,
+  webcams) and **NDI inputs**.
+- **Mapping**: virtual outputs made of regions, with keystone, warp and point correction; video
+  spread across several screens.
+- **Outputs**: full screen on the connected displays, and on the network as **NDI** sources.
+- **Timecode** (MTC and LTC) and **MIDI control** with learn.
+- **Show mode**: locks the computer to the show (no notifications, sleep or Alt+Tab).
+- **Chat with Claude** and an **MCP** server (`videopizza-mcp.exe`): commands in plain words, from
+  loading the videos in a folder to creating screens and outputs.
 
-La guida completa con le immagini è in [`guide/Guida VideoPizza.pdf`](guide/Guida%20VideoPizza.pdf).
+The full guide, with pictures, is in [`guide/VideoPizza Guide.pdf`](guide/VideoPizza%20Guide.pdf).
 
-## Scaricare e usare
+## Download and use
 
-Il programma non va installato: VideoPizza.exe, con accanto `ffmpeg.exe` e `ffprobe.exe` per
-leggere video e audio (da [ffmpeg.org](https://ffmpeg.org/download.html), per esempio le build di
-[gyan.dev](https://www.gyan.dev/ffmpeg/builds/)).
+The program needs no installation: just VideoPizza.exe, with `ffmpeg.exe` and `ffprobe.exe`
+beside it to read video and audio (from [ffmpeg.org](https://ffmpeg.org/download.html), for
+example the [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) builds).
 
-Facoltativi:
-- [NDI Tools](https://ndi.video/tools/) per mandare e ricevere video in rete;
-- [Claude Code](https://claude.com/claude-code) per la Chat con Claude.
+The ready-to-use zip (program, FFmpeg, guide, example show and test media) is attached to every
+[release](../../releases).
 
-Serve Windows 10 o 11 a 64 bit, con una scheda video che supporti OpenGL 3.3.
+Optional:
+- [NDI Tools](https://ndi.video/tools/) to send and receive video over the network;
+- [Claude Code](https://claude.com/claude-code) for the Chat with Claude.
 
-## Compilare
+It needs 64-bit Windows 10 or 11 with a graphics card that supports OpenGL 3.3.
 
-Serve [Rust](https://rustup.rs) (stabile). Con la toolchain GNU (`x86_64-pc-windows-gnu`) o MSVC:
+## Building
+
+You need [Rust](https://rustup.rs) (stable), with the GNU (`x86_64-pc-windows-gnu`) or MSVC
+toolchain:
 
 ```
 cargo build --release
 ```
 
-Escono `target/release/videopizza.exe` (il programma) e `target/release/videopizza-mcp.exe`
-(il server MCP). Mettici accanto `ffmpeg.exe` e `ffprobe.exe`.
-L'icona viene inserita nel programma con `windres` (GNU) o `rc` (MSVC); senza, il programma si
-compila lo stesso.
+This makes `target/release/videopizza.exe` (the program) and `target/release/videopizza-mcp.exe`
+(the MCP server). Put `ffmpeg.exe` and `ffprobe.exe` beside them.
+The icon is built into the program with `windres` (GNU) or `rc` (MSVC); without them the program
+still builds.
 
-`dist/pacchetto.ps1` prepara una cartella pronta da regalare (programma, FFmpeg, guida,
-spettacolo di esempio, media di prova) e il suo zip.
+`dist/package.ps1` makes a folder ready to give away (program, FFmpeg, guide, example show,
+test media) and its zip.
 
-### Come è fatto il codice
+### How the code is organised
 
-| File | Cosa contiene |
+| File | What it holds |
 |---|---|
-| `src/app.rs` | finestra principale, menu, stato del programma |
-| `src/model.rs`, `src/fields.rs` | spettacolo, tracce, layer e i loro valori |
-| `src/timeline.rs`, `src/editors.rs` | timeline e finestre dei layer |
-| `src/gpu.rs`, `src/render.rs` | disegno sulla scheda video (OpenGL) e sul processore |
-| `src/view3d.rs`, `src/stage_menu.rs` | palco 3D e proprietà degli oggetti |
-| `src/outputs.rs`, `src/warp.rs`, `src/displays.rs` | mapping, deformazioni, uscite sui display |
-| `src/video.rs`, `src/hap.rs`, `src/media.rs`, `src/audio.rs` | lettura di video, HAP, immagini e audio |
-| `src/live.rs`, `src/ndi.rs` | ingressi live, invio e ricezione NDI |
-| `src/control.rs`, `src/midi.rs` | timecode e MIDI |
-| `src/remote*.rs`, `src/bin/videopizza-mcp.rs`, `src/chat.rs` | controllo da Claude (MCP) e chat |
+| `src/app.rs` | main window, menus, program state |
+| `src/model.rs`, `src/fields.rs` | shows, tracks, layers and their values |
+| `src/timeline.rs`, `src/editors.rs` | timeline and layer windows |
+| `src/gpu.rs`, `src/render.rs` | drawing on the graphics card (OpenGL) and on the processor |
+| `src/view3d.rs`, `src/stage_menu.rs` | 3D stage and object properties |
+| `src/outputs.rs`, `src/warp.rs`, `src/displays.rs` | mapping, warping, outputs on displays |
+| `src/video.rs`, `src/hap.rs`, `src/media.rs`, `src/audio.rs` | reading video, HAP, pictures and audio |
+| `src/live.rs`, `src/ndi.rs` | live inputs, NDI sending and receiving |
+| `src/control.rs`, `src/midi.rs` | timecode and MIDI |
+| `src/remote*.rs`, `src/bin/videopizza-mcp.rs`, `src/chat.rs` | control from Claude (MCP) and chat |
 
-Le prove si fanno con interruttori `PALCO_*` e `--screenshot <file.png>` (vedi `guide/shots.ps1`
-e gli script in `tools/`).
+Tests use the `PALCO_*` switches and `--screenshot <file.png>` (see `guide/shots.ps1` and the
+scripts in `tools/`).
 
-## Prove automatiche e release
+Shows saved by older versions, whose layer and clip names were in Italian, still open the same.
 
-* `cargo test` esegue le prove (modello, timeline, warp, timecode, file per la chat, protocollo MCP).
-* Il workflow **Prove** (`.github/workflows/prove.yml`) compila e prova il codice a ogni push e
-  a ogni pull request.
-* Pubblicando una *Release* su GitHub con un tag come `v0.2.0`, il workflow **Release** compila,
-  prova e allega lo zip pronto all'uso (`dist/release.ps1`: programma, FFmpeg, guida, esempio e
-  media di prova). Si può provare lo stesso pacchetto in locale con `tools/release_test.ps1`.
+## Automatic tests and releases
 
-## Contribuire
+* `cargo test` runs the tests (model, timeline, warp, timecode, files for the chat, MCP protocol).
+* The **Tests** workflow (`.github/workflows/tests.yml`) builds and tests the code on every push
+  and every pull request.
+* Publishing a GitHub *Release* with a tag such as `v0.2.0` makes the **Release** workflow build,
+  test and attach the ready-to-use zip (`dist/release.ps1`: program, FFmpeg, guide, example show
+  and test media). The same package can be tried locally with `tools/release_test.ps1`.
 
-Segnalazioni e proposte sono benvenute nelle *Issues*; per le modifiche apri una *Pull request*.
-Scrivi in italiano o in inglese.
+## Contributing
 
-## Licenza
+Reports and ideas are welcome in *Issues*; for changes, open a *Pull request*.
+Write in English or Italian.
 
-VideoPizza è software libero con licenza **GNU GPL v3 o successiva** (vedi [LICENSE](LICENSE)):
-puoi usarlo, studiarlo, modificarlo e ridistribuirlo, e chi distribuisce versioni modificate deve
-pubblicarne il codice con la stessa licenza.
+## Licence
 
-FFmpeg è un progetto separato con la sua licenza e non è incluso in questo repository.
-NDI® è un marchio registrato di Vizrt NDI AB; VideoPizza usa il runtime NDI installato sul
-computer e non ne include i file.
+VideoPizza is free software under the **GNU GPL v3 or later** (see [LICENSE](LICENSE)): you can
+use, study, change and share it, and anyone who distributes changed versions must publish their
+code under the same licence.
+
+FFmpeg is a separate project with its own licence and is not included in this repository.
+NDI® is a registered trademark of Vizrt NDI AB; VideoPizza uses the NDI runtime installed on the
+computer and includes none of its files.

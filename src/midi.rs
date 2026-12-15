@@ -23,7 +23,7 @@ impl MidiIn {
         let mut m = midir::MidiInput::new("VideoPizza").map_err(|e| e.to_string())?;
         // timecode and SysEx are wanted; only active sensing is dropped
         m.ignore(midir::Ignore::ActiveSense);
-        let port = m.ports().into_iter().find(|p| m.port_name(p).ok().as_deref() == Some(name)).ok_or("porta MIDI non trovata")?;
+        let port = m.ports().into_iter().find(|p| m.port_name(p).ok().as_deref() == Some(name)).ok_or("MIDI port not found")?;
         let (tx, rx): (Sender<Vec<u8>>, Receiver<Vec<u8>>) = channel();
         let conn = m
             .connect(
@@ -266,7 +266,7 @@ pub struct LtcIn {
 impl LtcIn {
     pub fn open(name: &str) -> Result<LtcIn, String> {
         let host = cpal::default_host();
-        let dev = host.input_devices().map_err(|e| e.to_string())?.find(|d| d.name().ok().as_deref() == Some(name)).ok_or("ingresso audio non trovato")?;
+        let dev = host.input_devices().map_err(|e| e.to_string())?.find(|d| d.name().ok().as_deref() == Some(name)).ok_or("audio input not found")?;
         let cfg = dev.default_input_config().map_err(|e| e.to_string())?;
         let rate = cfg.sample_rate().0 as f64;
         let channels = cfg.channels() as usize;
@@ -300,7 +300,7 @@ impl LtcIn {
                     None,
                 )
             }
-            f => return Err(format!("formato audio non gestito: {f:?}")),
+            f => return Err(format!("audio format not handled: {f:?}")),
         }
         .map_err(|e| e.to_string())?;
         stream.play().map_err(|e| e.to_string())?;

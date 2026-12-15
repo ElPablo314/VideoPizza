@@ -93,25 +93,25 @@ impl App {
         let mut edit: Option<usize> = None;
         let fps = self.project.fps;
         let wid = egui::Id::new("tracks_window");
-        let w = egui::Window::new("Lista tracce").id(wid).open(&mut open).default_width(640.0).default_pos(egui::pos2(260.0, 140.0));
+        let w = egui::Window::new("Track list").id(wid).open(&mut open).default_width(640.0).default_pos(egui::pos2(260.0, 140.0));
         let w = self.panels.place(wid, w);
         let shown = w.show(ctx, |ui| {
             ui.label(
-                RichText::new("Più tracce possono suonare insieme: quelle in riproduzione o in pausa si vedono sugli schermi, nell'ordine della lista (la prima sta sopra le altre). Trascina ☰ per cambiare l'ordine.")
+                RichText::new("Several tracks can play at once: those playing or paused show on the screens, in the order of the list (the first is on top of the others). Drag ☰ to change the order.")
                     .small()
                     .weak(),
             );
             ui.separator();
             let mut rows: Vec<(usize, f32, f32)> = vec![];
             egui::Grid::new("tracklist").num_columns(8).striped(true).spacing([10.0, 6.0]).show(ui, |ui| {
-                for h in ["", "Traccia", "Opacità", "Stato", "Posizione", "", "", ""] {
+                for h in ["", "Track", "Opacity", "State", "Position", "", "", ""] {
                     ui.label(RichText::new(h).strong());
                 }
                 ui.end_row();
                 for i in 0..self.project.tracks.len() {
                     // drag handle
                     let grab = ui.add(egui::Label::new(RichText::new("☰").size(16.0).color(if self.track_drag == Some(i) { Color32::from_rgb(255, 170, 70) } else { Color32::from_gray(150) })).sense(egui::Sense::drag()));
-                    let grab = grab.on_hover_text("Trascina per spostare la traccia");
+                    let grab = grab.on_hover_text("Drag to move the track");
                     if grab.hovered() || grab.dragged() {
                         ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
                     }
@@ -132,14 +132,14 @@ impl App {
                     let name = if is_cur { RichText::new(format!("{}  (timeline)", t.name)).strong().color(Color32::from_rgb(255, 180, 90)) } else { RichText::new(&t.name) };
                     ui.label(name);
                     let mut op = t.opacity;
-                    if ui.add(crate::fields::slider(&mut op, 0.0..=1.0).max_decimals(2)).on_hover_text("Quanto si vede tutta la traccia sopra quelle sotto").changed() {
+                    if ui.add(crate::fields::slider(&mut op, 0.0..=1.0).max_decimals(2)).on_hover_text("How much the whole track shows over the ones below").changed() {
                         self.project.tracks[i].opacity = op;
                     }
                     let t = &self.project.tracks[i];
                     let (st, col) = if playing {
-                        ("in riproduzione", Color32::from_rgb(120, 220, 120))
+                        ("playing", Color32::from_rgb(120, 220, 120))
                     } else if active && (is_cur || beat > 0.0) {
-                        ("in pausa", Color32::from_rgb(230, 200, 90))
+                        ("paused", Color32::from_rgb(230, 200, 90))
                     } else {
                         ("ferma", Color32::from_gray(140))
                     };
@@ -165,14 +165,14 @@ impl App {
                                 self.bg.insert(i, crate::tracks::Player { beat: b, playing: true, jumped: true });
                             }
                         }
-                        if ui.button("Pausa").on_hover_text("Ferma tenendo la posizione: resta sugli schermi").clicked() {
+                        if ui.button("Pause").on_hover_text("Stops keeping the position: it stays on the screens").clicked() {
                             if is_cur {
                                 self.cmd_stop();
                             } else if let Some(p) = self.bg.get_mut(&i) {
                                 p.playing = false;
                             }
                         }
-                        if ui.button("⏹").on_hover_text("Stop: torna all'inizio e (se non è nella timeline) sparisce dagli schermi").clicked() {
+                        if ui.button("⏹").on_hover_text("Stop: back to the start and (unless it's in the timeline) off the screens").clicked() {
                             if is_cur {
                                 self.cmd_stop();
                                 self.jump(0.0);
@@ -180,7 +180,7 @@ impl App {
                                 self.bg.remove(&i);
                             }
                         }
-                        if ui.button("⏩").on_hover_text("Salta alla sezione successiva").clicked() {
+                        if ui.button("⏩").on_hover_text("Jump to the next section").clicked() {
                             if is_cur {
                                 self.cmd_next_section();
                             } else {
@@ -190,7 +190,7 @@ impl App {
                             }
                         }
                     });
-                    if !is_cur && ui.button("Apri nella timeline").clicked() {
+                    if !is_cur && ui.button("Open in the timeline").clicked() {
                         edit = Some(i);
                     }
                     if is_cur {
@@ -219,12 +219,12 @@ impl App {
             }
             ui.separator();
             ui.horizontal(|ui| {
-                if ui.button("Ferma tutte").clicked() {
+                if ui.button("Stop all").clicked() {
                     self.bg.clear();
                     self.cmd_stop();
                 }
                 let n_active = self.bg.len() + 1;
-                ui.label(RichText::new(format!("{n_active} tracce sugli schermi")).weak());
+                ui.label(RichText::new(format!("{n_active} tracks on the screens")).weak());
             });
         });
         if let Some(r) = shown {

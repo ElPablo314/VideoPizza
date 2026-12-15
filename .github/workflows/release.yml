@@ -1,7 +1,7 @@
-# CD: quando pubblichi una release su GitHub (es. tag v0.2.0) compila VideoPizza, fa i test e
-# allega alla release lo zip pronto da usare: programma, server MCP, FFmpeg, guida, LEGGIMI,
-# spettacolo di esempio e media di prova. Si può anche avviare a mano (Actions › Run workflow):
-# allora lo zip resta tra gli artefatti dell'esecuzione.
+# CD: when you publish a GitHub release (e.g. tag v0.2.0), build VideoPizza, run the tests and
+# attach the ready-to-use zip to the release: program, MCP server, FFmpeg, guide, readme,
+# example show and test media. It can also be started by hand (Actions › Run workflow): then
+# the zip is kept among the run's artifacts.
 name: Release
 
 on:
@@ -13,8 +13,8 @@ permissions:
   contents: write
 
 jobs:
-  pacchetto:
-    name: Pacchetto Windows
+  package:
+    name: Windows package
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,11 +25,11 @@ jobs:
           msystem: UCRT64
           update: false
           install: mingw-w64-ucrt-x86_64-gcc
-      - name: MinGW nel PATH
+      - name: MinGW on the PATH
         shell: pwsh
         run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
 
-      - name: Rust (toolchain GNU)
+      - name: Rust (GNU toolchain)
         shell: pwsh
         run: |
           rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
@@ -40,23 +40,23 @@ jobs:
       - name: Test
         run: cargo test --release --locked
 
-      - name: Compila
+      - name: Build
         run: cargo build --release --locked
 
-      - name: Prepara la cartella e lo zip
+      - name: Make the folder and the zip
         shell: pwsh
         run: |
-          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'prova-' + $env:GITHUB_SHA.Substring(0, 7) }
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'test-' + $env:GITHUB_SHA.Substring(0, 7) }
           ./dist/release.ps1 -Version $v
 
-      - name: Allega lo zip alla release
+      - name: Attach the zip to the release
         if: github.event_name == 'release'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" "$env:ZIP" --clobber
 
-      - name: Salva lo zip tra gli artefatti
+      - name: Keep the zip among the artifacts
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:

@@ -19,39 +19,39 @@ fn vec3_row(ui: &mut egui::Ui, v: &mut [f32; 3], speed: f64, labels: [&str; 3]) 
 /// The editable properties of a screen (also used by the side panel).
 pub fn screen_props(ui: &mut egui::Ui, s: &mut Screen, salt: &str) {
     egui::Grid::new(("scrprops", salt)).num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label("Nome");
+        ui.label("Name");
         ui.text_edit_singleline(&mut s.name);
         ui.end_row();
-        ui.label("Tipo");
+        ui.label("Kind");
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut s.kind, ScreenKind::Led, "Schermo LED");
-            ui.selectable_value(&mut s.kind, ScreenKind::Projection, "Superficie di proiezione")
-                .on_hover_text("Mostra il contenuto solo dove la illumina un proiettore");
+            ui.selectable_value(&mut s.kind, ScreenKind::Led, "LED screen");
+            ui.selectable_value(&mut s.kind, ScreenKind::Projection, "Projection surface")
+                .on_hover_text("Shows the content only where a projector lights it");
         });
         ui.end_row();
-        ui.label("Posizione (m)");
+        ui.label("Position (m)");
         vec3_row(ui, &mut s.offset, 0.05, ["x ", "y ", "z "]);
         ui.end_row();
-        ui.label("Rotazione (°)");
+        ui.label("Rotation (°)");
         vec3_row(ui, &mut s.rotation, 0.5, ["x ", "y ", "z "]);
         ui.end_row();
-        ui.label("Dimensioni (m)");
+        ui.label("Size (m)");
         ui.horizontal(|ui| {
             ui.add(crate::fields::dv(&mut s.size[0]).speed(0.02).range(0.1..=200.0).prefix("l "));
             ui.add(crate::fields::dv(&mut s.size[1]).speed(0.02).range(0.1..=200.0).prefix("a "));
         });
         ui.end_row();
-        ui.label("Risoluzione (px)");
+        ui.label("Resolution (px)");
         ui.horizontal(|ui| {
             ui.add(crate::fields::dv(&mut s.resolution[0]).speed(2.0).range(8..=16384));
             ui.label("×");
             ui.add(crate::fields::dv(&mut s.resolution[1]).speed(2.0).range(8..=16384));
         });
         ui.end_row();
-        ui.label("Alfa");
+        ui.label("Alpha");
         ui.add(crate::fields::slider(&mut s.alpha, 0.0..=1.0));
         ui.end_row();
-        ui.label("Contenuto");
+        ui.label("Content");
         ui.horizontal(|ui| {
             for (i, n) in CONTENT_SIDES.iter().enumerate() {
                 ui.selectable_value(&mut s.content, i, *n);
@@ -67,32 +67,32 @@ pub fn screen_props(ui: &mut egui::Ui, s: &mut Screen, salt: &str) {
 /// The editable properties of a projector (also used by the side panel).
 pub fn projector_props(ui: &mut egui::Ui, p: &mut Projector, salt: &str) {
     egui::Grid::new(("projprops", salt)).num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label("Nome");
+        ui.label("Name");
         ui.text_edit_singleline(&mut p.name);
         ui.end_row();
-        ui.label("Posizione (m)");
+        ui.label("Position (m)");
         vec3_row(ui, &mut p.offset, 0.05, ["x ", "y ", "z "]);
         ui.end_row();
-        ui.label("Rotazione (°)");
-        vec3_row(ui, &mut p.rotation, 0.5, ["inclin. ", "direz. ", "rollio "]);
+        ui.label("Rotation (°)");
+        vec3_row(ui, &mut p.rotation, 0.5, ["tilt ", "pan ", "roll "]);
         ui.end_row();
-        ui.label("Visualizzazione");
+        ui.label("Display");
         ui.horizontal(|ui| {
             for (i, n) in RENDER_MODES.iter().enumerate() {
                 ui.selectable_value(&mut p.render_mode, i, *n);
             }
         });
         ui.end_row();
-        ui.label("Lumen");
+        ui.label("Lumens");
         ui.add(crate::fields::dv(&mut p.lumens).speed(100.0).range(0.0..=100000.0));
         ui.end_row();
-        ui.label("Campo visivo (°)");
+        ui.label("Field of view (°)");
         ui.add(crate::fields::dv(&mut p.fov).speed(0.2).range(5.0..=120.0));
         ui.end_row();
-        ui.label("Distanza fascio (m)");
+        ui.label("Beam distance (m)");
         ui.add(crate::fields::dv(&mut p.throw).speed(0.1).range(1.0..=100.0));
         ui.end_row();
-        ui.label("Risoluzione uscita (px)");
+        ui.label("Output resolution (px)");
         ui.horizontal(|ui| {
             ui.add(crate::fields::dv(&mut p.resolution[0]).speed(2.0).range(64..=8192));
             ui.label("×");
@@ -100,7 +100,7 @@ pub fn projector_props(ui: &mut egui::Ui, p: &mut Projector, salt: &str) {
         });
         ui.end_row();
     });
-    egui::CollapsingHeader::new("Colore").id_salt(("projcol", salt)).default_open(false).show(ui, |ui| {
+    egui::CollapsingHeader::new("Colour").id_salt(("projcol", salt)).default_open(false).show(ui, |ui| {
         let mut c = Color32::from_rgb((p.colour[0] * 255.0) as u8, (p.colour[1] * 255.0) as u8, (p.colour[2] * 255.0) as u8);
         if egui::color_picker::color_picker_color32(ui, &mut c, egui::color_picker::Alpha::Opaque) {
             p.colour = [c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0];
@@ -121,11 +121,11 @@ impl App {
         self.map.region = region;
     }
 
-    /// Name of the object whose properties are shown ("Schermo LED · LED centrale").
+    /// Name of the object whose properties are shown ("LED screen · Centre LED").
     fn object_title(&self) -> Option<String> {
         match self.ctx_obj {
             StageSel::Screen(id) => self.project.stage.screens.iter().find(|s| s.id == id).map(|s| format!("{} · {}", s.kind_label(), s.name)),
-            StageSel::Projector(id) => self.project.stage.projectors.iter().find(|p| p.id == id).map(|p| format!("Proiettore · {}", p.name)),
+            StageSel::Projector(id) => self.project.stage.projectors.iter().find(|p| p.id == id).map(|p| format!("Projector · {}", p.name)),
             StageSel::None => None,
         }
     }
@@ -179,16 +179,16 @@ impl App {
             ui.close_menu();
             return;
         };
-        egui::CollapsingHeader::new(RichText::new("Posizione e dimensioni").strong()).id_salt("m_scr_props").default_open(true).show(ui, |ui| {
+        egui::CollapsingHeader::new(RichText::new("Position and size").strong()).id_salt("m_scr_props").default_open(true).show(ui, |ui| {
             screen_props(ui, &mut self.project.stage.screens[si], "menu");
         });
 
         // ---- which layers of the current track reach this screen (input mapping)
         let all_ids: Vec<u32> = self.project.stage.screens.iter().map(|s| s.id).collect();
-        egui::CollapsingHeader::new(RichText::new("Mappatura: layer su questo schermo").strong()).id_salt("m_scr_layers").default_open(true).show(ui, |ui| {
+        egui::CollapsingHeader::new(RichText::new("Mapping: layers on this screen").strong()).id_salt("m_scr_layers").default_open(true).show(ui, |ui| {
             let t = self.project.track_mut();
             if t.layers.is_empty() {
-                ui.label(RichText::new("La traccia non ha layer").weak());
+                ui.label(RichText::new("The track has no layers").weak());
             }
             egui::ScrollArea::vertical().max_height(170.0).id_salt("m_scr_layers_scroll").show(ui, |ui| {
                 for l in t.layers.iter_mut() {
@@ -212,14 +212,14 @@ impl App {
                     }
                 }
             });
-            ui.label(RichText::new("Un layer spuntato su tutti gli schermi vale «Tutti gli schermi».").small().weak());
+            ui.label(RichText::new("A layer ticked on every screen counts as “All screens”.").small().weak());
         });
 
         // ---- which virtual outputs carry this screen (output mapping)
         let mut open_map: Option<(u32, Option<usize>)> = None;
         let mut add_to: Option<u32> = None;
         let mut new_feed = false;
-        egui::CollapsingHeader::new(RichText::new("Mappatura: uscite virtuali").strong()).id_salt("m_scr_feeds").default_open(true).show(ui, |ui| {
+        egui::CollapsingHeader::new(RichText::new("Mapping: virtual outputs").strong()).id_salt("m_scr_feeds").default_open(true).show(ui, |ui| {
             let mut any = false;
             for f in &self.project.feeds {
                 let regs: Vec<usize> = f.regions.iter().enumerate().filter(|(_, r)| r.source == id).map(|(i, _)| i).collect();
@@ -229,17 +229,17 @@ impl App {
                 any = true;
                 ui.horizontal(|ui| {
                     let ndi = if f.ndi { "  · NDI" } else { "" };
-                    ui.label(format!("{}  {}×{}  ({} regioni){}", f.name, f.resolution[0], f.resolution[1], regs.len(), ndi));
-                    if ui.small_button("Mappa…").clicked() {
+                    ui.label(format!("{}  {}×{}  ({} regions){}", f.name, f.resolution[0], f.resolution[1], regs.len(), ndi));
+                    if ui.small_button("Map…").clicked() {
                         open_map = Some((f.id, regs.first().copied()));
                     }
                 });
             }
             if !any {
-                ui.label(RichText::new("Questo schermo non è in nessuna uscita virtuale").weak());
+                ui.label(RichText::new("This screen isn't in any virtual output").weak());
             }
             ui.horizontal(|ui| {
-                ui.menu_button("Aggiungi a un'uscita virtuale…", |ui| {
+                ui.menu_button("Add to a virtual output…", |ui| {
                     for f in &self.project.feeds {
                         if ui.button(format!("{}  {}×{}", f.name, f.resolution[0], f.resolution[1])).clicked() {
                             add_to = Some(f.id);
@@ -247,7 +247,7 @@ impl App {
                         }
                     }
                 });
-                if ui.button("Nuova uscita da questo schermo").clicked() {
+                if ui.button("New output from this screen").clicked() {
                     new_feed = true;
                 }
             });
@@ -263,7 +263,7 @@ impl App {
         if new_feed {
             let s = self.project.stage.screens[si].clone();
             let fid = self.project.new_feed_id();
-            self.project.feeds.push(Feed::new(fid, &format!("Uscita {}", s.name), s.resolution, vec![Region::full(&s, 0.0, 0.0)]));
+            self.project.feeds.push(Feed::new(fid, &format!("Output {}", s.name), s.resolution, vec![Region::full(&s, 0.0, 0.0)]));
             open_map = Some((fid, Some(0)));
         }
         if let Some((f, r)) = open_map {
@@ -273,23 +273,23 @@ impl App {
 
         ui.separator();
         ui.horizontal(|ui| {
-            if ui.button("Inquadra").clicked() {
+            if ui.button("Frame").clicked() {
                 let s = &self.project.stage.screens[si];
                 let (c, sz) = (s.offset, s.size[0].max(s.size[1]));
                 self.frame_object(c, sz);
                 ui.close_menu();
             }
-            if ui.button("Duplica").clicked() {
+            if ui.button("Duplicate").clicked() {
                 let mut s = self.project.stage.screens[si].clone();
                 s.id = self.project.new_screen_id();
-                s.name = format!("{} copia", s.name);
+                s.name = format!("{} copy", s.name);
                 s.offset[0] += s.size[0] + 0.5;
                 let nid = s.id;
                 self.project.stage.screens.push(s);
                 self.stage_sel = StageSel::Screen(nid);
                 ui.close_menu();
             }
-            if ui.button(RichText::new("Elimina").color(Color32::from_rgb(240, 110, 100))).clicked() {
+            if ui.button(RichText::new("Delete").color(Color32::from_rgb(240, 110, 100))).clicked() {
                 self.project.stage.screens.remove(si);
                 for f in self.project.feeds.iter_mut() {
                     f.regions.retain(|r| r.source != id);
@@ -315,7 +315,7 @@ impl App {
         let mut open_map: Option<(u32, Option<usize>)> = None;
         let mut add_to: Option<u32> = None;
         let mut new_feed = false;
-        egui::CollapsingHeader::new(RichText::new("Uscita del proiettore").strong()).id_salt("m_proj_out").default_open(true).show(ui, |ui| {
+        egui::CollapsingHeader::new(RichText::new("Projector output").strong()).id_salt("m_proj_out").default_open(true).show(ui, |ui| {
             // live picture of what it throws: it follows position and rotation as you change them
             if let Some(t) = self.tex_ids.get(&key).copied() {
                 let w = 360.0;
@@ -326,7 +326,7 @@ impl App {
                     ui.painter().text(
                         r.rect.center(),
                         egui::Align2::CENTER_CENTER,
-                        "Non illumina nessuna superficie di proiezione",
+                        "It lights no projection surface",
                         egui::FontId::proportional(12.0),
                         Color32::from_rgb(220, 180, 110),
                     );
@@ -346,11 +346,11 @@ impl App {
                 .map(|s| s.name.clone())
                 .collect();
             if n_surf == 0 {
-                ui.label(RichText::new("Non ci sono superfici di proiezione: aggiungine una da Impostazioni › Palco.").weak());
+                ui.label(RichText::new("There are no projection surfaces: add one from Settings › Stage.").weak());
             } else if lit.is_empty() {
-                ui.label(RichText::new("Non illumina il centro di nessuna superficie di proiezione").weak());
+                ui.label(RichText::new("It doesn't light the centre of any projection surface").weak());
             } else {
-                ui.label(format!("Illumina: {}", lit.join(", ")));
+                ui.label(format!("Lights: {}", lit.join(", ")));
             }
             let mut any = false;
             for f in &self.project.feeds {
@@ -362,16 +362,16 @@ impl App {
                 ui.horizontal(|ui| {
                     let ndi = if f.ndi { "  · NDI" } else { "" };
                     ui.label(format!("{}  {}×{}{}", f.name, f.resolution[0], f.resolution[1], ndi));
-                    if ui.small_button("Mappa…").clicked() {
+                    if ui.small_button("Map…").clicked() {
                         open_map = Some((f.id, regs.first().copied()));
                     }
                 });
             }
             if !any {
-                ui.label(RichText::new("La sua immagine non va ancora in nessuna uscita virtuale").weak());
+                ui.label(RichText::new("Its picture doesn't go to any virtual output yet").weak());
             }
             ui.horizontal(|ui| {
-                ui.menu_button("Aggiungi a un'uscita virtuale…", |ui| {
+                ui.menu_button("Add to a virtual output…", |ui| {
                     for f in &self.project.feeds {
                         if ui.button(format!("{}  {}×{}", f.name, f.resolution[0], f.resolution[1])).clicked() {
                             add_to = Some(f.id);
@@ -379,7 +379,7 @@ impl App {
                         }
                     }
                 });
-                if ui.button("Nuova uscita da questo proiettore").clicked() {
+                if ui.button("New output from this projector").clicked() {
                     new_feed = true;
                 }
             });
@@ -392,7 +392,7 @@ impl App {
         }
         if new_feed {
             let fid = self.project.new_feed_id();
-            self.project.feeds.push(Feed::new(fid, &format!("Uscita {pname}"), pres, vec![Region::from_source(key, pres, 0.0, 0.0)]));
+            self.project.feeds.push(Feed::new(fid, &format!("Output {pname}"), pres, vec![Region::from_source(key, pres, 0.0, 0.0)]));
             open_map = Some((fid, Some(0)));
         }
         if let Some((f, r)) = open_map {
@@ -401,22 +401,22 @@ impl App {
         }
         ui.separator();
         ui.horizontal(|ui| {
-            if ui.button("Inquadra").clicked() {
+            if ui.button("Frame").clicked() {
                 let c = self.project.stage.projectors[pi].offset;
                 self.frame_object(c, 6.0);
                 ui.close_menu();
             }
-            if ui.button("Duplica").clicked() {
+            if ui.button("Duplicate").clicked() {
                 let mut p = self.project.stage.projectors[pi].clone();
                 p.id = self.project.new_projector_id();
-                p.name = format!("{} copia", p.name);
+                p.name = format!("{} copy", p.name);
                 p.offset[0] += 2.0;
                 let nid = p.id;
                 self.project.stage.projectors.push(p);
                 self.stage_sel = StageSel::Projector(nid);
                 ui.close_menu();
             }
-            if ui.button(RichText::new("Elimina").color(Color32::from_rgb(240, 110, 100))).clicked() {
+            if ui.button(RichText::new("Delete").color(Color32::from_rgb(240, 110, 100))).clicked() {
                 self.project.stage.projectors.remove(pi);
                 self.stage_sel = StageSel::None;
                 self.ctx_obj = StageSel::None;
@@ -426,14 +426,14 @@ impl App {
     }
 
     fn empty_menu(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new("Vista 3D").strong());
+        ui.label(RichText::new("3D view").strong());
         ui.separator();
         let at = self.ctx_floor.unwrap_or([0.0, 0.0, 3.0]);
-        if ui.button("+ Schermo LED qui").clicked() {
+        if ui.button("+ LED screen here").clicked() {
             let id = self.project.new_screen_id();
             self.project.stage.screens.push(Screen {
                 id,
-                name: format!("Schermo {id}"),
+                name: format!("Screen {id}"),
                 offset: [at[0], 1.6, at[2]],
                 rotation: [0.0, 0.0, 0.0],
                 size: [4.0, 2.25],
@@ -446,11 +446,11 @@ impl App {
             self.stage_sel = StageSel::Screen(id);
             ui.close_menu();
         }
-        if ui.button("+ Proiettore qui").clicked() {
+        if ui.button("+ Projector here").clicked() {
             let id = self.project.new_projector_id();
             self.project.stage.projectors.push(Projector {
                 id,
-                name: format!("Proiettore {id}"),
+                name: format!("Projector {id}"),
                 offset: [at[0], 7.0, at[2]],
                 rotation: [-15.0, 0.0, 0.0],
                 colour: [0.6, 1.0, 0.4],
@@ -464,10 +464,10 @@ impl App {
             ui.close_menu();
         }
         ui.separator();
-        if ui.button("Ripristina camera").clicked() {
+        if ui.button("Reset camera").clicked() {
             self.cam = crate::view3d::Cam::default();
             ui.close_menu();
         }
-        ui.label(RichText::new("Tasto destro su uno schermo o un proiettore per modificarlo").small().weak());
+        ui.label(RichText::new("Right-click a screen or a projector to change it").small().weak());
     }
 }

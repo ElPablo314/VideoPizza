@@ -9,7 +9,18 @@ pub type Px = [f32; 4];
 
 pub const CLIP_FPS: f64 = 30.0;
 pub const CLIP_FRAMES: f64 = 300.0;
-pub const CLIPS: &[&str] = &["Plasma", "Barre colore", "Anelli", "Onde", "Conto alla rovescia"];
+pub const CLIPS: &[&str] = &["Plasma", "Color bars", "Rings", "Waves", "Countdown"];
+
+/// A built-in clip's name, also for shows saved when the clips had Italian names.
+pub fn clip_name(name: &str) -> &str {
+    match name {
+        "Barre colore" => "Color bars",
+        "Anelli" => "Rings",
+        "Onde" => "Waves",
+        "Conto alla rovescia" => "Countdown",
+        n => n,
+    }
+}
 
 pub struct Img {
     pub w: usize,
@@ -276,8 +287,8 @@ pub fn blend(mode: usize, dst: Px, src: Px, b: f32) -> Px {
 pub fn clip_sample(name: &str, u: f32, v: f32, t: f32, aspect: f32) -> Px {
     let x = (u - 0.5) * aspect;
     let y = v - 0.5;
-    let c = match name {
-        "Barre colore" => {
+    let c = match clip_name(name) {
+        "Color bars" => {
             let i = ((u + t * 0.08).rem_euclid(1.0) * 8.0).floor();
             let mut c = hsv(i / 8.0 + 0.02, 0.85, 1.0);
             let shade = 0.75 + 0.25 * (v * 3.14159).sin();
@@ -286,21 +297,21 @@ pub fn clip_sample(name: &str, u: f32, v: f32, t: f32, aspect: f32) -> Px {
             }
             c
         }
-        "Anelli" => {
+        "Rings" => {
             let d = (x * x + y * y).sqrt();
             let r = 0.5 + 0.5 * (d * 40.0 - t * 6.0).sin();
             let a = [0.25, 0.05, 0.45];
             let b = [1.0, 0.55, 0.1];
             [mix(a[0], b[0], r), mix(a[1], b[1], r), mix(a[2], b[2], r)]
         }
-        "Onde" => {
+        "Waves" => {
             let w = (u * 12.0 + t * 2.0).sin() * 0.08 + (u * 5.0 - t * 1.3).sin() * 0.05;
             let dist = (y - w).abs();
             let line = 1.0 - smoothstep(0.0, 0.03, dist);
             let glow = 1.0 - smoothstep(0.0, 0.25, dist);
             [0.02 + 0.3 * line, 0.08 + 0.5 * glow + 0.4 * line, 0.25 + 0.5 * glow + 0.3 * line]
         }
-        "Conto alla rovescia" => {
+        "Countdown" => {
             let progress = (t / 10.0).clamp(0.0, 1.0);
             let ang = (x.atan2(-y) / std::f32::consts::TAU).rem_euclid(1.0);
             let d = (x * x + y * y).sqrt();
@@ -484,7 +495,7 @@ impl Engine {
         if let Some(name) = media.strip_prefix("clip:") {
             let dur = CLIP_FRAMES / CLIP_FPS;
             let t = media_time(raw_sec, at_end, dur);
-            return Src::Clip(name.to_string(), ((t * CLIP_FPS).floor() / CLIP_FPS) as f32);
+            return Src::Clip(clip_name(name).to_string(),((t * CLIP_FPS).floor() / CLIP_FPS) as f32);
         }
         if media.is_empty() {
             return Src::Empty;

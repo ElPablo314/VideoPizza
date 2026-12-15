@@ -93,8 +93,8 @@ fn serve(stream: TcpStream, tx: Sender<Request>, token: String) {
             continue;
         }
         let answer = match serde_json::from_str::<Value>(&line) {
-            Err(e) => json!({ "ok": false, "error": format!("richiesta non valida: {e}") }),
-            Ok(v) if v.get("token").and_then(|t| t.as_str()) != Some(token.as_str()) => json!({ "ok": false, "error": "codice di accesso errato" }),
+            Err(e) => json!({ "ok": false, "error": format!("invalid request: {e}") }),
+            Ok(v) if v.get("token").and_then(|t| t.as_str()) != Some(token.as_str()) => json!({ "ok": false, "error": "wrong access code" }),
             Ok(v) => {
                 let cmd = v.get("cmd").and_then(|c| c.as_str()).unwrap_or("").to_string();
                 let args = v.get("args").cloned().unwrap_or(json!({}));
@@ -105,7 +105,7 @@ fn serve(stream: TcpStream, tx: Sender<Request>, token: String) {
                 match rrx.recv_timeout(Duration::from_secs(15)) {
                     Ok(Ok(r)) => json!({ "ok": true, "result": r }),
                     Ok(Err(e)) => json!({ "ok": false, "error": e }),
-                    Err(_) => json!({ "ok": false, "error": "VideoPizza non ha risposto in tempo (finestra ridotta a icona?)" }),
+                    Err(_) => json!({ "ok": false, "error": "VideoPizza didn't answer in time (window minimised?)" }),
                 }
             }
         };
@@ -118,26 +118,26 @@ fn serve(stream: TcpStream, tx: Sender<Request>, token: String) {
 /// A layer value as sent by the MCP client, checked against the kind of value it is.
 pub(crate) fn parse_value(kind: Kind, v: &Value) -> Result<FieldValue, String> {
     Ok(match kind {
-        Kind::Float { min, max, .. } => FieldValue::F((v.as_f64().ok_or("serve un numero")? as f32).clamp(min, max)),
-        Kind::Int { min, max } => FieldValue::F((v.as_f64().ok_or("serve un numero")?.round() as f32).clamp(min as f32, max as f32)),
+        Kind::Float { min, max, .. } => FieldValue::F((v.as_f64().ok_or("needs a number")? as f32).clamp(min, max)),
+        Kind::Int { min, max } => FieldValue::F((v.as_f64().ok_or("needs a number")?.round() as f32).clamp(min as f32, max as f32)),
         Kind::Choice(opts) => {
             let i = match v {
                 Value::String(s) => opts.iter().position(|o| o.eq_ignore_ascii_case(s.trim())),
                 Value::Number(n) => n.as_u64().map(|i| i as usize).filter(|i| *i < opts.len()),
                 _ => None,
             }
-            .ok_or_else(|| format!("scegli tra: {}", opts.join(", ")))?;
+            .ok_or_else(|| format!("choose from: {}", opts.join(", ")))?;
             FieldValue::I(i)
         }
         Kind::Colour => {
-            let c: Vec<f32> = v.as_array().ok_or("serve [r,g,b,a]")?.iter().filter_map(|x| x.as_f64().map(|f| f as f32)).collect();
+            let c: Vec<f32> = v.as_array().ok_or("needs [r,g,b,a]")?.iter().filter_map(|x| x.as_f64().map(|f| f as f32)).collect();
             FieldValue::C([c.first().copied().unwrap_or(1.0), c.get(1).copied().unwrap_or(1.0), c.get(2).copied().unwrap_or(1.0), c.get(3).copied().unwrap_or(1.0)])
         }
         Kind::Vec2 { .. } => {
-            let c: Vec<f32> = v.as_array().ok_or("serve [x,y]")?.iter().filter_map(|x| x.as_f64().map(|f| f as f32)).collect();
+            let c: Vec<f32> = v.as_array().ok_or("needs [x,y]")?.iter().filter_map(|x| x.as_f64().map(|f| f as f32)).collect();
             FieldValue::V2([c.first().copied().unwrap_or(0.0), c.get(1).copied().unwrap_or(0.0)])
         }
-        Kind::Media | Kind::AudioFile | Kind::LiveDevice => FieldValue::S(v.as_str().ok_or("serve un testo")?.to_string()),
+        Kind::Media | Kind::AudioFile | Kind::LiveDevice => FieldValue::S(v.as_str().ok_or("needs a text")?.to_string()),
     })
 }
 
@@ -167,7 +167,7 @@ impl App {
                 r.last = req.cmd.clone();
             }
             if self.show.is_some() && !is_read(&req.cmd) {
-                let _ = req.reply.send(Err("Show mode attivo: VideoPizza accetta solo comandi di lettura (stato, elenchi, screenshot). Spegni lo Show mode in VideoPizza per cambiare qualcosa.".into()));
+                let _ = req.reply.send(Err("Show mode is on: VideoPizza only accepts reading commands (status, lists, screenshots). Turn Show mode off in VideoPizza to change something.".into()));
                 continue;
             }
             if req.cmd == "screenshot" {
@@ -205,17 +205,17 @@ impl App {
                         let buf = if w > 1280 { image::imageops::resize(&buf, 1280, (h as u32 * 1280 / w as u32).max(1), image::imageops::FilterType::Triangle) } else { buf };
                         match buf.save(&path) {
                             Ok(()) => Ok(json!({ "path": path.to_string_lossy(), "width": buf.width(), "height": buf.height() })),
-                            Err(e) => Err(format!("screenshot non salvato: {e}")),
+                            Err(e) => Err(format!("screenshot not saved: {e}")),
                         }
                     }
-                    None => Err("screenshot vuoto".into()),
+                    None => Err("empty screenshot".into()),
                 };
                 let _ = reply.send(res);
             } else if let Some(s) = r.shot.as_mut() {
                 s.2 += 1;
                 if s.2 > 120 {
                     let (_, reply, _) = r.shot.take().unwrap();
-                    let _ = reply.send(Err("screenshot non arrivato".into()));
+                    let _ = reply.send(Err("screenshot didn't arrive".into()));
                 }
             }
         }
@@ -226,14 +226,14 @@ impl App {
     }
 
     fn find_layer_id(&self, v: Option<&Value>) -> Result<u64, String> {
-        let v = v.ok_or("manca \"layer\" (id o nome)")?;
+        let v = v.ok_or("missing \"layer\" (id or name)")?;
         let t = self.project.track();
         let found = match v {
             Value::Number(n) => n.as_u64().and_then(|id| t.find(id)).map(|l| l.id),
             Value::String(s) => t.layers.iter().find(|l| l.name.eq_ignore_ascii_case(s.trim())).map(|l| l.id).or_else(|| s.trim().parse::<u64>().ok().and_then(|id| t.find(id)).map(|l| l.id)),
             _ => None,
         };
-        found.ok_or_else(|| format!("layer {v} non trovato nella traccia aperta"))
+        found.ok_or_else(|| format!("layer {v} not found in the open track"))
     }
 
     fn layer_json(&self, l: &Layer, full: bool) -> Value {
@@ -286,7 +286,7 @@ impl App {
                     "active_outputs": self.active_outputs,
                     "master_brightness": self.project.master_brightness,
                     "timecode_in": tc,
-                    "drawing": if self.gpu.is_some() { "scheda video" } else { "processore" },
+                    "drawing": if self.gpu.is_some() { "graphics card" } else { "processor" },
                 }))
             }
             "tracks" => Ok(json!(self
@@ -299,7 +299,7 @@ impl App {
             "layers" => Ok(json!(self.project.track().layers.iter().map(|l| self.layer_json(l, false)).collect::<Vec<_>>())),
             "layer" => {
                 let id = self.find_layer_id(a.get("layer"))?;
-                let l = self.project.track().find(id).cloned().ok_or("layer non trovato")?;
+                let l = self.project.track().find(id).cloned().ok_or("layer not found")?;
                 Ok(self.layer_json(&l, true))
             }
             "screens" => Ok(json!(self.project.stage.screens.iter().map(|s| self.screen_json(s)).collect::<Vec<_>>())),
@@ -317,7 +317,7 @@ impl App {
             }
             "fields" => {
                 let kinds: Vec<ModuleKind> = match a.get("kind").and_then(|k| k.as_str()) {
-                    Some(k) => ModuleKind::ALL.iter().copied().filter(|m| m.label().eq_ignore_ascii_case(k)).collect(),
+                    Some(k) => ModuleKind::from_label(k).into_iter().collect(),
                     None => ModuleKind::ALL.to_vec(),
                 };
                 Ok(json!(kinds
@@ -360,7 +360,7 @@ impl App {
                 } else if let Some(s) = num("seconds") {
                     s / spb
                 } else if let Some(t) = a.get("timecode").and_then(|v| v.as_str()) {
-                    crate::midi::parse_tc(t, self.project.fps).ok_or("timecode non valido (HH:MM:SS:FF)")? / spb
+                    crate::midi::parse_tc(t, self.project.fps).ok_or("invalid timecode (HH:MM:SS:FF)")? / spb
                 } else if let Some(b) = a.get("bar").and_then(|v| v.as_str()) {
                     // "bar.beat" as shown in the timeline, counted from 1
                     let p: Vec<f64> = b.split('.').filter_map(|x| x.parse().ok()).collect();
@@ -368,7 +368,7 @@ impl App {
                     let bt = p.get(1).copied().unwrap_or(1.0).max(1.0);
                     (bar - 1.0) * BEATS_PER_BAR + (bt - 1.0)
                 } else {
-                    return Err("indica beat, seconds, timecode o bar".into());
+                    return Err("give beat, seconds, timecode or bar".into());
                 };
                 self.jump(beat.clamp(0.0, self.project.track().length_beats));
                 Ok(json!(bar_beat(self.beat)))
@@ -380,17 +380,17 @@ impl App {
                     _ => None,
                 }
                 .filter(|i| *i < self.project.tracks.len())
-                .ok_or("traccia non trovata")?;
+                .ok_or("track not found")?;
                 self.select_track(i);
                 Ok(json!(self.project.track().name))
             }
             "set_layer" => {
                 let id = self.find_layer_id(a.get("layer"))?;
-                let key = a.get("key").and_then(|k| k.as_str()).ok_or("manca \"key\" (vedi lo strumento fields)")?.to_string();
-                let v = a.get("value").ok_or("manca \"value\"")?;
+                let key = a.get("key").and_then(|k| k.as_str()).ok_or("missing \"key\" (see the fields tool)")?.to_string();
+                let v = a.get("value").ok_or("missing \"value\"")?;
                 let beat = self.beat;
-                let l = self.project.track_mut().find_mut(id).ok_or("layer non trovato")?;
-                let d = l.kind.def(&key).ok_or_else(|| format!("il layer {} non ha il valore «{key}»", l.kind.label()))?;
+                let l = self.project.track_mut().find_mut(id).ok_or("layer not found")?;
+                let d = l.kind.def(&key).ok_or_else(|| format!("a {} layer has no value “{key}”", l.kind.label()))?;
                 let fv = parse_value(d.kind, v)?;
                 let local = beat - l.start;
                 l.set_value(&key, fv, local);
@@ -400,7 +400,7 @@ impl App {
             "layer_flags" => {
                 let id = self.find_layer_id(a.get("layer"))?;
                 let (m, i, e) = (flag("muted"), flag("isolated"), flag("enabled"));
-                let l = self.project.track_mut().find_mut(id).ok_or("layer non trovato")?;
+                let l = self.project.track_mut().find_mut(id).ok_or("layer not found")?;
                 if let Some(m) = m {
                     l.render = !m;
                 }
@@ -446,16 +446,16 @@ impl App {
                 let row = num("row").map(|r| r.max(0.0) as usize).unwrap_or(0);
                 if let Some(f) = a.get("file").and_then(|f| f.as_str()) {
                     if !std::path::Path::new(f).is_file() {
-                        return Err(format!("file non trovato: {f}"));
+                        return Err(format!("file not found: {f}"));
                     }
                     self.import_files(vec![std::path::PathBuf::from(f)], Some((beat, row)));
                 } else {
                     let k = a.get("kind").and_then(|k| k.as_str()).unwrap_or("Video");
-                    let kind = ModuleKind::ALL.iter().copied().find(|m| m.label().eq_ignore_ascii_case(k)).ok_or_else(|| format!("tipo sconosciuto; tipi: {}", ModuleKind::ALL.iter().map(|m| m.label()).collect::<Vec<_>>().join(", ")))?;
+                    let kind = ModuleKind::from_label(k).ok_or_else(|| format!("unknown kind; kinds: {}", ModuleKind::ALL.iter().map(|m| m.label()).collect::<Vec<_>>().join(", ")))?;
                     self.add_layer_at(kind, beat, row);
                 }
                 let id = self.selected.first().copied().ok_or_else(|| self.status.clone())?;
-                let l = self.project.track().find(id).cloned().ok_or("layer non creato")?;
+                let l = self.project.track().find(id).cloned().ok_or("layer not created")?;
                 Ok(self.layer_json(&l, false))
             }
             "delete_layer" => {
@@ -466,12 +466,12 @@ impl App {
                 Ok(json!("eliminato"))
             }
             "master" => {
-                self.project.master_brightness = num("value").ok_or("manca \"value\" 0..1")?.clamp(0.0, 1.0) as f32;
+                self.project.master_brightness = num("value").ok_or("missing \"value\" 0..1")?.clamp(0.0, 1.0) as f32;
                 Ok(json!(self.project.master_brightness))
             }
             "screen_fade" => {
-                let v = num("value").ok_or("manca \"value\" 0..1")?.clamp(0.0, 1.0) as f32;
-                let key = a.get("screen").ok_or("manca \"screen\" (id o nome)")?;
+                let v = num("value").ok_or("missing \"value\" 0..1")?.clamp(0.0, 1.0) as f32;
+                let key = a.get("screen").ok_or("missing \"screen\" (id or name)")?;
                 let s = self
                     .project
                     .stage
@@ -482,15 +482,15 @@ impl App {
                         Value::String(t) => s.name.eq_ignore_ascii_case(t.trim()),
                         _ => false,
                     })
-                    .ok_or("schermo non trovato")?;
+                    .ok_or("screen not found")?;
                 s.master_fade = v;
                 Ok(json!({ "screen": s.name, "master_fade": v }))
             }
             "output" => {
-                let dev = a.get("device").and_then(|d| d.as_str()).ok_or("manca \"device\" (vedi outputs)")?.to_string();
-                let on = flag("on").ok_or("manca \"on\" true/false")?;
+                let dev = a.get("device").and_then(|d| d.as_str()).ok_or("missing \"device\" (see outputs)")?.to_string();
+                let on = flag("on").ok_or("missing \"on\" true/false")?;
                 if !self.displays.iter().any(|d| d.device == dev) {
-                    return Err(format!("display {dev} non collegato"));
+                    return Err(format!("display {dev} not connected"));
                 }
                 if on {
                     self.mapping_mut_pub(&dev);
@@ -503,8 +503,8 @@ impl App {
                 Ok(json!({ "device": dev, "on": on }))
             }
             "ndi" => {
-                let on = flag("on").ok_or("manca \"on\" true/false")?;
-                let key = a.get("output").ok_or("manca \"output\" (id o nome dell'uscita)")?;
+                let on = flag("on").ok_or("missing \"on\" true/false")?;
+                let key = a.get("output").ok_or("missing \"output\" (id or name of the output)")?;
                 let f = self
                     .project
                     .feeds
@@ -514,7 +514,7 @@ impl App {
                         Value::String(t) => f.name.eq_ignore_ascii_case(t.trim()),
                         _ => false,
                     })
-                    .ok_or("uscita non trovata")?;
+                    .ok_or("output not found")?;
                 f.ndi = on;
                 Ok(json!({ "output": f.name, "ndi": on }))
             }
@@ -522,7 +522,7 @@ impl App {
                 self.save(false);
                 Ok(json!(self.status))
             }
-            _ => self.remote_edit(cmd, a).unwrap_or_else(|| Err(format!("comando sconosciuto: {cmd}"))),
+            _ => self.remote_edit(cmd, a).unwrap_or_else(|| Err(format!("unknown command: {cmd}"))),
         }
     }
 }
@@ -532,10 +532,10 @@ mod tests {
     #[test]
     fn show_mode_lets_only_reading_through() {
         for c in ["status", "layers", "screens", "screenshot", "files"] {
-            assert!(super::is_read(c), "{c} dovrebbe essere di lettura");
+            assert!(super::is_read(c), "{c} should be a reading command");
         }
         for c in ["play", "add_layer", "add_files", "delete_layer", "set_layer", "open_show"] {
-            assert!(!super::is_read(c), "{c} cambia qualcosa: non va permesso in Show mode");
+            assert!(!super::is_read(c), "{c} changes something: it must not be allowed in Show mode");
         }
     }
 }

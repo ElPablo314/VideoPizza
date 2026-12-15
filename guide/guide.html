@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VideoPizza – Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d1f23; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4mm; color: #c8461d; }
+  h2 { font-size: 15pt; color: #c8461d; border-bottom: 2px solid #f0a35a; padding-bottom: 1.5mm; margin: 0 0 3mm; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 4mm 0 1.5mm; color: #2a2d33; page-break-after: avoid; }
+  p { margin: 0 0 2.2mm; }
+  ul, ol { margin: 0 0 2.5mm; padding-left: 6mm; }
+  li { margin-bottom: 0.8mm; }
+  .section { page-break-before: always; }
+  figure { margin: 2.5mm 0 3.5mm; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #c9ccd3; border-radius: 2mm; display: block; }
+  figure.half img { width: 62%; margin: 0 auto; }
+  figure.small img { width: 48%; margin: 0 auto; }
+  figcaption { font-size: 8.8pt; color: #5c6170; margin-top: 1.2mm; text-align: center; }
+  .key { display: inline-block; font-family: Consolas, monospace; font-size: 9pt; background: #eef0f4; border: 1px solid #c9ccd3; border-radius: 1mm; padding: 0 1.4mm; }
+  table { border-collapse: collapse; width: 100%; margin: 1mm 0 3mm; font-size: 9.8pt; page-break-inside: avoid; }
+  td, th { border: 1px solid #d5d8de; padding: 1.2mm 2mm; vertical-align: top; text-align: left; }
+  th { background: #f6e3d1; }
+  .tip { background: #fff4e6; border-left: 4px solid #f08a24; padding: 2mm 3mm; margin: 2mm 0 3mm; border-radius: 1mm; page-break-inside: avoid; }
+  .warn { background: #fdecec; border-left: 4px solid #d64545; padding: 2mm 3mm; margin: 2mm 0 3mm; border-radius: 1mm; }
+  .cover { text-align: center; padding-top: 38mm; }
+  .cover img { width: 62mm; }
+  .cover h1 { font-size: 34pt; margin-top: 8mm; }
+  .cover .sub { font-size: 14pt; color: #4b4f5a; margin-bottom: 14mm; }
+  .toc { text-align: left; width: 120mm; margin: 0 auto; font-size: 11pt; }
+  .toc li { margin-bottom: 1.4mm; }
+  .cols { display: flex; gap: 6mm; }
+  .cols > div { flex: 1; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #eef0f4; padding: 0 1mm; border-radius: 1mm; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <img src="img/icon.png" alt="">
+  <h1>VideoPizza</h1>
+  <div class="sub">Video control for live shows · Quick guide</div>
+  <ol class="toc">
+    <li>Getting started</li>
+    <li>The VideoPizza window</li>
+    <li>Stage: the 3D stage</li>
+    <li>The timeline</li>
+    <li>Layers and their values</li>
+    <li>Adding video, pictures and sound</li>
+    <li>Several tracks at once</li>
+    <li>The Settings menu: frame rate, timecode, MIDI, stage</li>
+    <li>Feed › Mapping: what goes on each output</li>
+    <li>Feed › Output management: displays and NDI</li>
+    <li>Panels, locks and layouts</li>
+    <li>Show mode and performance</li>
+    <li>Claude: the chat and control (MCP)</li>
+    <li>Shortcuts and common problems</li>
+    <li>Live inputs: capture cards, webcams and NDI</li>
+  </ol>
+</div>
+
+<!-- 1 -->
+<div class="section">
+  <h2>1 · Getting started</h2>
+  <h3>What's in the folder</h3>
+  <table>
+    <tr><th>File</th><th>What it's for</th></tr>
+    <tr><td><b>VideoPizza.exe</b></td><td>The program. No installation needed: double-click and it starts.</td></tr>
+    <tr><td><b>ffmpeg.exe, ffprobe.exe</b></td><td>Read video and audio files (MP4, MOV, HAP, MP3, WAV…). Keep them beside VideoPizza.exe.</td></tr>
+    <tr><td><b>Example.videopizza</b></td><td>An example show with a stage, screens, projectors and ready-made tracks (built-in content only, no outside files).</td></tr>
+    <tr><td><b>Test media</b></td><td>A video, a picture and two sounds to try dragging files into the timeline.</td></tr>
+    <tr><td><b>videopizza-mcp.exe</b></td><td>Used by the <b>Chat with Claude</b>, and lets Claude read and control VideoPizza (chapter 13). Keep it beside VideoPizza.exe.</td></tr>
+    <tr><td><b>VideoPizza.ico</b></td><td>The pizza icon, if you want it for a shortcut.</td></tr>
+    <tr><td><b>READ-ME-FIRST.txt</b>, <b>FFmpeg-LICENSE.txt</b></td><td>Short instructions and FFmpeg's licence.</td></tr>
+  </table>
+  <h3>What the computer needs</h3>
+  <ul>
+    <li>64-bit Windows 10 or 11.</li>
+    <li>A graphics card that supports OpenGL 3.3 (nearly all do). With an NVIDIA or AMD card, VideoPizza uses it on its own, even on laptops with two graphics cards.</li>
+    <li>Optional: <b>NDI Tools</b> (free, from the NDI website) to send the outputs over the network and receive NDI sources; a MIDI interface or a timecode source for outside control.</li>
+    <li>Optional: <b>Claude Code</b> installed and signed in, for the Chat with Claude.</li>
+  </ul>
+  <h3>First start</h3>
+  <ol>
+    <li>Copy the whole folder wherever you like (a USB stick works too) and open <b>VideoPizza.exe</b>.</li>
+    <li>If Windows shows the blue «Windows protected your PC» warning, click <b>More info › Run anyway</b>: it happens with unsigned programs downloaded from the Internet.</li>
+    <li>VideoPizza opens maximised with a simple stage: one LED screen, 50 people and four ready layers (Video, Picture, Audio and a Test pattern). <span class="key">F11</span> switches to full screen.</li>
+    <li>From <b>File › Open…</b> open <b>Example.videopizza</b> to see a complete show, like in the pictures of this guide.</li>
+  </ol>
+  <div class="tip">Your shows are saved with <span class="key">Ctrl+S</span> as <b>.videopizza</b> files. The videos stay where they are on the disk: if you move the show to another computer, copy the media files too.</div>
+</div>
+
+<!-- 2 -->
+<div class="section">
+  <h2>2 · The VideoPizza window</h2>
+  <figure><img src="img/01-stage.jpg"><figcaption>The Stage view with the example show: the 3D stage at the top, the timeline at the bottom.</figcaption></figure>
+  <figure><img src="img/c1-topbar.jpg"><figcaption>The top bar.</figcaption></figure>
+  <ul>
+    <li><b>Menus</b> (File, Settings, Edit, Layer, View, Layout, Help) on the left.</li>
+    <li><b>Stage</b> and <b>Feed</b> in the middle: the two views. <b>Stage</b> is the 3D stage with the timeline; <b>Feed</b> is where you decide what goes on each output (mapping) and turn on displays and NDI.</li>
+    <li><b>Show mode</b>: locks VideoPizza full screen for the show (chapter 12).</li>
+    <li><b>output … fps</b>: how many pictures per second VideoPizza really draws. Green = smooth (50 or more), yellow = acceptable, red = too slow.</li>
+    <li><b>GPU · CPU · RAM</b>: how busy the graphics card, processor and memory are, in percent. Grey = relaxed, yellow from 70 %, red from 90 %.</li>
+    <li>From <b>View</b> you can hide the fps («Show fps») and the percentages («Show GPU, CPU and RAM use»); the choice is kept when you reopen.</li>
+    <li>On the right appear VideoPizza's messages (for example «Added 3 layers») and how the picture is drawn («Drawing on the graphics card»).</li>
+  </ul>
+  <div class="tip">In every number box you can type a calculation: <code>1920/2</code>, <code>3*4+1</code>, <code>2.5x4</code>. Starting with a sign works on the current value: <code>*2</code> doubles it, <code>+10</code> adds 10.</div>
+</div>
+
+<!-- 3 -->
+<div class="section">
+  <h2>3 · Stage: the 3D stage</h2>
+  <p>The Stage shows the stage as the audience will see it: LED screens, projection surfaces, projectors with their light beams, and the people. The screens already show the content you are programming.</p>
+  <table>
+    <tr><th>Action</th><th>What it does</th></tr>
+    <tr><td>Drag with the left button</td><td>Turns the view around the stage</td></tr>
+    <tr><td>Drag with the right button or the pressed wheel</td><td>Moves the view</td></tr>
+    <tr><td>Wheel</td><td>Zoom</td></tr>
+    <tr><td>Right-click a screen or a projector</td><td>Opens its properties window on the right; everything can be changed</td></tr>
+    <tr><td>Right-click empty space</td><td>Opens the Settings window</td></tr>
+  </table>
+  <div class="cols">
+    <div><figure><img src="img/06-objmenu.jpg"><figcaption>Right-click on an LED screen: name, kind, position, rotation, size, resolution, master fade, which layers go on it and which outputs it's in.</figcaption></figure></div>
+    <div><figure><img src="img/07-projmenu.jpg"><figcaption>Right-click on a projector: position, rotation, lumens, field of view, beam distance, resolution. The beam updates live.</figcaption></figure></div>
+  </div>
+  <p>The properties window can be dragged wherever you like and locked with the <b>padlock</b>: when it's locked, opening another object leaves it where it is; otherwise it goes back to the right. Close it with the X.</p>
+  <p>At the bottom right, above the timeline, the <b>Preview quality</b> menu sets how sharp the previews are: <b>Low</b> (480 px), <b>Medium</b> (960 px) or <b>High</b> (1920 px). The real outputs always use full resolution.</p>
+</div>
+
+<!-- 4 -->
+<div class="section">
+  <h2>4 · The timeline</h2>
+  <figure><img src="img/c2-transport.jpg"><figcaption>The playback controls and the position.</figcaption></figure>
+  <ul>
+    <li><b>⏮ ◀◀ ▶ ▶| ⟳ ■ ▶▶</b>: start, previous section, play, play this section only, loop the section, stop, next section.</li>
+    <li>The position is in <b>bar.beat</b> (e.g. 11.2.20) and in timecode. Beside it: the previous and next note, the track name and the BPM.</li>
+    <li>On the right: zoom, <b>Snap layers</b> (edges stick to other layers, the playhead and the notes), <b>+ Note</b>, <b>Cue list</b>, <b>Track list</b>, <b>+ Layer</b>.</li>
+  </ul>
+  <h3>Layers, ruler and sections</h3>
+  <ul>
+    <li>Each row is a <b>layer</b>; the ones at the top are above the others. Drag a bar to move it in time, its edges to make it longer, and drag it up or down to change its order.</li>
+    <li>The <b>M</b>, <b>I</b>, <b>D</b> buttons beside the name: mute, isolate (only this one shows), disable.</li>
+    <li>On the <b>ruler</b> at the top: double-click for a note, right-click for sections (Intro, Verse…) and for what happens at the end of a section: Continue, Stop or Repeat.</li>
+    <li>Right-click a layer: rename, move up or down (to the top, to the bottom), split here, copy, duplicate, delete, fit to content, go to the start or the end.</li>
+  </ul>
+  <div class="tip">The timeline can be a floating panel: drag it by its title wherever you like and resize it from the handle in the bottom-right corner (chapter 11).</div>
+</div>
+
+<!-- 5 -->
+<div class="section">
+  <h2>5 · Layers and their values</h2>
+  <div class="cols">
+    <div style="flex:0.9">
+      <figure><img src="img/c5-editor.jpg"><figcaption>A layer's window (click the layer in the timeline).</figcaption></figure>
+    </div>
+    <div>
+      <p>Clicking a layer opens its window with all its values, in groups: Media, Transform, Crop, Compositing…</p>
+      <ul>
+        <li><b>Start</b> and <b>Length</b> in beats; <b>Mute, Solo, Disable, Lock, Anchor</b>.</li>
+        <li><b>Mapping (screens)</b>: which screens the layer goes on (all of them by default). In Transform › <b>Mapping</b> choose whether the video sits whole on each screen or is <b>spread</b> across all of them as one canvas.</li>
+        <li>The <b>diamond</b> ◇ beside each value adds or removes a <b>keyframe</b> at the playhead, so the value changes over time. Right-click the diamond for more options.</li>
+        <li><b>Compositing</b>: <b>Blend</b> (22 modes: Over, Add, Screen, Multiply…), <b>Opacity</b>, <b>Brightness</b>, <b>Tint</b>.</li>
+      </ul>
+      <h3>Layer kinds</h3>
+      <table>
+        <tr><td><b>Video</b></td><td>Video files, pictures or built-in clips; speed, mode, clip end (loop, ping-pong, pause), crossfade between clips, position, scale, rotation, crop.</td></tr>
+        <tr><td><b>Colour, Gradient</b></td><td>Solid or shaded backgrounds (linear or radial).</td></tr>
+        <tr><td><b>Strobe, Chevron</b></td><td>Flashes (in time with the music too) and moving arrows.</td></tr>
+        <tr><td><b>Test pattern</b></td><td>Grid and diagonals to line up screens and projectors.</td></tr>
+        <tr><td><b>Noise, Kaleidoscope</b></td><td>Effects on the layers below.</td></tr>
+        <tr><td><b>Live input</b></td><td>A capture card (Blackmagic…) or a webcam, live (chapter 15).</td></tr>
+        <tr><td><b>NDI input</b></td><td>An NDI source from the network: OBS, vMix, NDI cameras… (chapter 15).</td></tr>
+        <tr><td><b>Audio</b></td><td>A sound file that plays in sync with the timeline, with volume and fades.</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 6 -->
+<div class="section">
+  <h2>6 · Adding video, pictures and sound</h2>
+  <p>There are three ways, and VideoPizza recognises by itself whether a file is a <b>video</b>, a <b>picture</b> or a <b>sound</b>:</p>
+  <ol>
+    <li><b>Drag</b> the files from File Explorer onto the timeline: while dragging you see where they will land; each file becomes a layer as long as the file. A single file dropped on a layer of the same kind replaces its content.</li>
+    <li><b>Copy and paste</b>: <span class="key">Ctrl+C</span> on the files in File Explorer, then <span class="key">Ctrl+V</span> in VideoPizza (they go where the mouse is on the timeline, or at the playhead).</li>
+    <li><b>Right-click empty timeline</b> › <b>New layer here</b>: video, picture or sound from a file, the laptop webcam, a <b>Live input</b> or an <b>NDI input</b>, or any of the layer kinds.</li>
+  </ol>
+  <p>You can also ask the <b>Chat with Claude</b> to load them: «load all the videos in the Concert folder on the desktop, one after another» (chapter 13).</p>
+  <div class="cols">
+    <div><figure><img src="img/08-newlayer.jpg"><figcaption>The right-click menu on the timeline.</figcaption></figure></div>
+    <div><figure><img src="img/10-import.jpg"><figcaption>A video, a picture and a sound (green) just added.</figcaption></figure></div>
+  </div>
+  <h3>Formats</h3>
+  <ul>
+    <li>Video: MP4, MOV, AVI, MKV, WebM, MXF… read at full resolution (4K too), decoded by the NVIDIA card when there is one.</li>
+    <li><b>HAP</b> (recommended for shows, as in professional media servers): VideoPizza sends it straight to the graphics card, with no effort for the processor. Several 4K videos together stay smooth.</li>
+    <li>Pictures: PNG, JPG, BMP, GIF, TIFF, WebP, TGA. Sound: WAV, MP3, AAC, M4A, FLAC, OGG, AIFF.</li>
+  </ul>
+  <figure class="half"><img src="img/15-video.jpg"><figcaption>A video file playing on the Centre LED screen.</figcaption></figure>
+</div>
+
+<!-- 7 -->
+<div class="section">
+  <h2>7 · Several tracks at once</h2>
+  <p>A show can have several <b>tracks</b> (for example one per song, or a track of lights and effects). The timeline shows the open track; from the <b>Track list</b> you can play others at the same time.</p>
+  <figure><img src="img/c4-tracks.jpg"><figcaption>The Track list: play, pause, stop and jump for each track.</figcaption></figure>
+  <ul>
+    <li>Playing and paused tracks all show on the screens; the one open in the timeline is above the others.</li>
+    <li><b>Open in the timeline</b> to edit it; <b>Stop all</b> to stop everything.</li>
+    <li>Each track has its own <b>Opacity</b>, to fade it over the others.</li>
+    <li>Drag the ☰ handle to change the order: <b>the first track in the list is above the others</b> on the screens.</li>
+    <li>New tracks and deleting them: Settings › Show and tracks (chapter 8).</li>
+  </ul>
+</div>
+
+<!-- 8 -->
+<div class="section">
+  <h2>8 · The Settings menu</h2>
+  <p>The <b>Settings</b> menu (beside File) opens the Settings window on the chosen tab: <b>Show and tracks</b>, <b>Frame rate</b>, <b>SMPTE timecode</b>, <b>MIDI control</b>, <b>Stage</b>. It also opens with a <b>right-click on empty Stage</b>. It's a floating panel with a padlock, like the others.</p>
+  <div class="cols">
+    <div><figure><img src="img/03-side.jpg"><figcaption>Show and tracks: name, tracks, BPM, length, snap, master brightness.</figcaption></figure></div>
+    <div><figure><img src="img/04-side-low.jpg"><figcaption>SMPTE timecode: source, and linking the track to the timecode.</figcaption></figure></div>
+  </div>
+  <h3>Frame rate</h3>
+  <ul>
+    <li><b>Project FPS</b> (23.976 … 60): the show's timecode and the frame rate announced over NDI.</li>
+    <li><b>Output FPS</b>: how many pictures per second are drawn for all the outputs. «Automatic» follows the screen's refresh rate.</li>
+  </ul>
+  <h3>SMPTE timecode</h3>
+  <ul>
+    <li><b>Source</b>: MTC (from the MIDI port) or LTC (audio timecode from an audio input). You see the incoming timecode and whether it's running.</li>
+    <li><b>The open track follows the timecode</b> and <b>Track start at timecode</b> (e.g. 01:00:00:00, or «now» for the current timecode): the track starts, moves and stops together with the timecode.</li>
+  </ul>
+  <h3>MIDI control</h3>
+  <ul>
+    <li>Choose the MIDI port, then what to control (master brightness, play/stop, sections, a screen's master fade or a layer value such as opacity), press <b>Learn</b> and move the knob or key on your controller.</li>
+  </ul>
+  <h3>Stage</h3>
+  <ul><li>The number of people in the audience; LED screens, projection surfaces and projectors, with <b>+</b> to add more.</li></ul>
+</div>
+
+<!-- 9 -->
+<div class="section">
+  <h2>9 · Feed › Mapping: what goes on each output</h2>
+  <p>An <b>output</b> is the picture sent to a display, an LED processor or NDI. Each output is made of <b>regions</b>: pieces of the stage screens placed where they're needed.</p>
+  <figure><img src="img/11-mapping.jpg"><figcaption>On the left the stage screens (the input), on the right the output with its regions.</figcaption></figure>
+  <ul>
+    <li>At the top: choose the output, <b>+ New output</b>, name, resolution, <b>Arrange automatically</b> (all the screens at pixel 1:1).</li>
+    <li><b>Regions</b>: click one to select it, <b>+ Region</b> to take a new one from a screen or a projector.</li>
+    <li>On the left drag the coloured boxes to choose the part of the screen taken; on the right move and scale the region on the output (it snaps to edges).</li>
+    <li>Both views can be navigated: wheel to zoom, right or middle button to move, double-click empty space to fit.</li>
+    <li>At the bottom, in two rows: exact values in pixels, 1:1, Fill, rotation, mirror/flip, opacity, warping.</li>
+  </ul>
+  <figure class="half"><img src="img/12-deform.jpg"><figcaption>Keystone and Warp on a region: the corrections show on the output, on the displays and over NDI.</figcaption></figure>
+  <p><b>Warping</b>: <b>Keystone</b> (drag the 4 corners for perspective), <b>Warp</b> (a grid of points for curved surfaces), <b>Point correction</b> (click to add a point and push an area).</p>
+</div>
+
+<!-- 10 -->
+<div class="section">
+  <h2>10 · Feed › Output management: displays and NDI</h2>
+  <figure><img src="img/13-outputs.jpg"><figcaption>The displays connected to the graphics card, and the NDI outputs.</figcaption></figure>
+  <ul>
+    <li>Each connected monitor, projector or LED processor is listed with the graphics card that drives it.</li>
+    <li>Choose which output to show and how to fit it (Keep proportions, Fill, Pixel 1:1), then <b>Turn on</b>: the output goes full screen on that display. <span class="key">Esc</span> on the output turns it off.</li>
+    <li><b>Identify the outputs</b> writes the name on each display.</li>
+    <li><b>NDI outputs</b>: each output can go on the network (received with NDI Studio Monitor, vMix, OBS, Resolume…). Needs NDI Tools.</li>
+  </ul>
+</div>
+
+<!-- 11 -->
+<div class="section">
+  <h2>11 · Panels, locks and layouts</h2>
+  <ul>
+    <li>Settings, layer and object windows, Cue list, Track list and Chat with Claude are <b>floating panels</b>: drag them by the title wherever you like. As they get close, light-blue lines appear and on release they <b>snap</b> to each other and to the edges.</li>
+    <li>The <b>padlock</b> in each panel's title locks its position and size (orange = locked).</li>
+    <li>The timeline starts fixed at the bottom across the whole width; with View › <b>Floating timeline</b> it becomes a movable panel too.</li>
+  </ul>
+  <figure><img src="img/09-layout.jpg"><figcaption>The Layout menu: save your arrangement with a name, restore it, or go back to the default one.</figcaption></figure>
+</div>
+
+<!-- 12 -->
+<div class="section">
+  <h2>12 · Show mode and performance</h2>
+  <h3>Show mode</h3>
+  <p>The <b>Show mode</b> button in the top bar gets the computer ready for the show:</p>
+  <ul>
+    <li>VideoPizza stays full screen and always on top;</li>
+    <li>the Windows key, Alt+Tab, Alt+Esc, Alt+F4 and Ctrl+Esc are stopped, and other programs can't come in front;</li>
+    <li>Windows notifications are blocked and the computer doesn't go to sleep;</li>
+    <li>VideoPizza gets priority on the processor (high priority, no power saving).</li>
+  </ul>
+  <p>It turns red (<b>● SHOW MODE</b>) while it's on; click it again to leave, and everything goes back as it was.</p>
+  <h3>Performance</h3>
+  <ul>
+    <li>The whole picture is drawn by the <b>graphics card</b>; the <b>output fps</b> counter tells you whether it keeps up.</li>
+    <li>For several 4K videos together use the <b>HAP</b> format; with an NVIDIA card, ordinary videos (H.264, H.265) are decoded by it.</li>
+    <li>If the fps drop: lower the <b>Preview quality</b>, close windows you don't need, or use HAP files.</li>
+  </ul>
+</div>
+
+<!-- 13 -->
+<div class="section">
+  <h2>13 · Claude: the chat and control (MCP)</h2>
+  <div class="cols">
+    <div style="flex:0.85"><figure><img src="img/c6-chat.jpg"><figcaption>Help › Chat with Claude: click the examples, or type your request at the bottom.</figcaption></figure></div>
+    <div>
+      <h3>Chat with Claude</h3>
+      <p>From <b>Help › Chat with Claude…</b> write in plain words what you want and Claude does it in VideoPizza: «make an LED screen to the right of the Centre LED», «put the Chevron only on the side screens», «add a Finale section at bar 13», «go to the Chorus». Write in English or in your own language: Claude answers in the same one.</p>
+      <ul>
+        <li><span class="key">Enter</span> sends, <span class="key">Shift+Enter</span> starts a new line. <b>Stop</b> interrupts, <b>New chat</b> starts again.</li>
+        <li>Under each answer you see in grey the commands Claude used. Every change can be undone with <span class="key">Ctrl+Z</span>.</li>
+        <li><b>Files on the computer</b>: Claude browses the folders (Desktop, Videos, Downloads, the drives…) and loads videos, pictures and sounds, even a whole folder, all together or one after another. Just say the folder's name. It can only look and load: it doesn't change or delete files.</li>
+        <li>Needs <b>Claude Code</b> installed and signed in (it uses your Claude subscription); if it's missing, the chat says so.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Connecting Claude Code or Claude Desktop (MCP)</h3>
+  <p>With <b>videopizza-mcp.exe</b>, Claude Code in the terminal or Claude Desktop can also control all of VideoPizza: stage, screens, projectors, layer mapping, outputs and regions, tracks, cues, keyframes, files.</p>
+  <figure class="half"><img src="img/c3-mcp.jpg"><figcaption>Help › Control from Claude (MCP): the lines ready to copy.</figcaption></figure>
+  <ul>
+    <li><b>Claude Code</b>: in a terminal, <code>claude mcp add videopizza "&lt;folder&gt;\videopizza-mcp.exe"</code>.</li>
+    <li><b>Claude Desktop</b>: add the line shown in the window to <code>claude_desktop_config.json</code>, inside "mcpServers".</li>
+    <li>It only works on that computer (no access from the network), and VideoPizza must be open.</li>
+    <li><b>In Show mode Claude can only read</b> (status, lists, screenshots, folders): every change is refused.</li>
+  </ul>
+</div>
+
+<!-- 14 -->
+<div class="section">
+  <h2>14 · Shortcuts and common problems</h2>
+  <table>
+    <tr><th>Key</th><th>Action</th></tr>
+    <tr><td><span class="key">Space</span></td><td>Play / Stop</td></tr>
+    <tr><td><span class="key">Home</span></td><td>Back to the start</td></tr>
+    <tr><td><span class="key">PgUp</span> / <span class="key">PgDn</span></td><td>Previous / next section</td></tr>
+    <tr><td>Click a layer</td><td>Opens / closes its window</td></tr>
+    <tr><td><span class="key">Shift</span> + click</td><td>Adds to the selection</td></tr>
+    <tr><td><span class="key">M</span> / <span class="key">I</span> / <span class="key">D</span> + click</td><td>Mute / Isolate / Disable the layer</td></tr>
+    <tr><td>Drag a layer</td><td>Move (from the edges: resize)</td></tr>
+    <tr><td>Drag an empty area</td><td>Select several</td></tr>
+    <tr><td><span class="key">Ctrl+Alt+←</span> / <span class="key">→</span></td><td>Move the layers by one bar</td></tr>
+    <tr><td><span class="key">Del</span></td><td>Delete the selected layers</td></tr>
+    <tr><td><span class="key">Ctrl+C</span> / <span class="key">Ctrl+V</span> / <span class="key">Ctrl+D</span></td><td>Copy / Paste (files from File Explorer too) / Duplicate</td></tr>
+    <tr><td><span class="key">Ctrl+Z</span> / <span class="key">Ctrl+Y</span></td><td>Undo / Redo</td></tr>
+    <tr><td><span class="key">Ctrl</span>+wheel, <span class="key">+</span> / <span class="key">-</span></td><td>Timeline zoom</td></tr>
+    <tr><td><span class="key">/</span></td><td>Cue list</td></tr>
+    <tr><td><span class="key">Ctrl+S</span> / <span class="key">Ctrl+O</span></td><td>Save / Open</td></tr>
+    <tr><td><span class="key">F11</span></td><td>Full screen</td></tr>
+    <tr><td><span class="key">F1</span></td><td>All the shortcuts</td></tr>
+  </table>
+  <h3>Common problems</h3>
+  <table>
+    <tr><th>What happens</th><th>What to do</th></tr>
+    <tr><td>Windows blocks the start («Windows protected your PC»)</td><td>More info › Run anyway.</td></tr>
+    <tr><td>A video shows a purple checkerboard or «FFmpeg not found»</td><td>Check that ffmpeg.exe and ffprobe.exe are in the same folder as VideoPizza.exe, and that the video file still exists.</td></tr>
+    <tr><td>The fps are low</td><td>Lower the Preview quality, use HAP files, close heavy programs, turn on Show mode.</td></tr>
+    <tr><td>The NDI output doesn't appear on the network</td><td>Install NDI Tools and turn on the output's NDI in Feed › Output management.</td></tr>
+    <tr><td>An NDI source doesn't appear among the inputs</td><td>Press Refresh; check that the computer sending it is on the same network, or type its name in the Name box of the NDI input layer.</td></tr>
+    <tr><td>The Chat with Claude says it can't find Claude Code</td><td>Install Claude Code and sign in once (type <code>claude</code> in a terminal), then try again.</td></tr>
+    <tr><td>A show opened on another PC can't find its videos</td><td>Copy the media files too and put them back in the same place, or pick them again from the layer with «File…».</td></tr>
+    <tr><td>I moved the windows and can't find anything</td><td>Layout › Default layout.</td></tr>
+    <tr><td>A show saved with an older, Italian version</td><td>It opens the same: older layer and clip names are recognised.</td></tr>
+  </table>
+  <p style="margin-top:6mm; color:#5c6170; font-size:9pt">VideoPizza uses FFmpeg (ffmpeg.org) to read video and audio; its licence is in the file FFmpeg-LICENSE.txt.</p>
+</div>
+
+<!-- 15 -->
+<div class="section">
+  <h2>15 · Live inputs: capture cards, webcams and NDI</h2>
+  <p>Two layer kinds show a live signal, which can be placed, scaled and cropped like a video:</p>
+  <table>
+    <tr><th>Layer</th><th>What it receives</th></tr>
+    <tr><td><b>Live input</b></td><td><b>Blackmagic</b> capture cards (DeckLink, Intensity, UltraStudio, with the Desktop Video driver), other capture cards, USB cameras and the laptop's <b>webcam</b>.</td></tr>
+    <tr><td><b>NDI input</b></td><td>The <b>NDI sources</b> on the network: OBS, vMix, TriCaster, NDI cameras, NDI Tools, and also the NDI outputs of another VideoPizza. Needs NDI Tools (or the NDI runtime) installed.</td></tr>
+  </table>
+  <h3>How to add them</h3>
+  <ul>
+    <li><b>Right-click empty timeline</b> › <b>📹 Live input</b> or <b>📡 NDI input</b>: the list of inputs found (one click makes the layer there), an empty layer to set up later, and <b>Refresh</b> to search again.</li>
+    <li>The <b>Layer</b> menu: the <b>Live inputs</b> and <b>NDI inputs</b> sections with the inputs found (the layer goes at the playhead).</li>
+    <li>The right-click menu also has a direct <b>Laptop webcam</b> item.</li>
+  </ul>
+  <h3>Choosing or changing the input</h3>
+  <ul>
+    <li>In the layer's window, <b>Live input</b> or <b>NDI input</b> group: the menu shows only inputs of its kind; <b>Refresh</b> searches again (NDI sources take a couple of seconds to appear).</li>
+    <li>In the NDI input you can type the source's name by hand in the <b>Name</b> box, as <code>COMPUTER (Source)</code>: useful if it isn't on yet.</li>
+    <li>If the input disconnects, the layer tries again by itself; a source chosen but not found is marked «not found».</li>
+  </ul>
+  <figure class="half"><img src="img/17-ndi.jpg"><figcaption>An NDI input layer (at the top of the timeline) receiving an NDI output of the same VideoPizza: the picture repeats as in a mirror.</figcaption></figure>
+</div>
+
+</body>
+</html>

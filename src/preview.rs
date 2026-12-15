@@ -1,4 +1,4 @@
-//! "Anteprima schermi": every stage screen and projector output as a tile at its real pixel
+//! "Screen preview": every stage screen and projector output as a tile at its real pixel
 //! size, laid out freely by dragging, with snapping to a grid and to the other tiles' edges.
 
 use crate::app::{App, StageSel};
@@ -113,7 +113,7 @@ impl App {
         painter.rect_filled(rect, 0.0, Color32::from_rgb(22, 23, 27));
         let sources = self.region_sources();
         if sources.is_empty() {
-            painter.text(rect.center(), egui::Align2::CENTER_CENTER, "Nessuno schermo", egui::FontId::proportional(14.0), Color32::GRAY);
+            painter.text(rect.center(), egui::Align2::CENTER_CENTER, "No screens", egui::FontId::proportional(14.0), Color32::GRAY);
             return;
         }
 
@@ -122,34 +122,34 @@ impl App {
         let mut auto = false;
         ui.allocate_new_ui(egui::UiBuilder::new().max_rect(bar), |ui| {
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("Trascina:").strong());
-                ui.selectable_value(&mut self.pv.edit_regions, true, "Regioni").on_hover_text("Trascinare cambia la parte di schermo presa dalle regioni (riquadri colorati)");
-                ui.selectable_value(&mut self.pv.edit_regions, false, "Schermi").on_hover_text("Trascinare sposta i riquadri degli schermi");
+                ui.label(egui::RichText::new("Drag:").strong());
+                ui.selectable_value(&mut self.pv.edit_regions, true, "Regions").on_hover_text("Dragging changes the part of the screen the regions take (coloured boxes)");
+                ui.selectable_value(&mut self.pv.edit_regions, false, "Screens").on_hover_text("Dragging moves the screens' boxes");
                 ui.separator();
-                ui.label(egui::RichText::new("Aggancio:").strong());
-                ui.toggle_value(&mut self.pv.snap_edges, "Bordi");
-                ui.toggle_value(&mut self.pv.snap_grid, "Griglia");
+                ui.label(egui::RichText::new("Snap:").strong());
+                ui.toggle_value(&mut self.pv.snap_edges, "Edges");
+                ui.toggle_value(&mut self.pv.snap_grid, "Grid");
                 egui::ComboBox::from_id_salt("pv_grid").selected_text(format!("{} px", self.pv.grid)).width(70.0).show_ui(ui, |ui| {
                     for g in GRID_SIZES {
                         ui.selectable_value(&mut self.pv.grid, *g, format!("{g} px"));
                     }
                 });
-                ui.checkbox(&mut self.pv.show_grid, "Mostra");
+                ui.checkbox(&mut self.pv.show_grid, "Show");
             });
             ui.horizontal(|ui| {
-                auto = ui.button("Disponi automaticamente").clicked();
+                auto = ui.button("Arrange automatically").clicked();
                 ui.separator();
-                ui.label(egui::RichText::new("Vista:").strong());
-                if ui.button("Adatta").on_hover_text("Mostra tutti gli schermi (anche doppio clic sul vuoto)").clicked() {
+                ui.label(egui::RichText::new("View:").strong());
+                if ui.button("Fit").on_hover_text("Shows all the screens (also double-click empty space)").clicked() {
                     self.pv.cam = None;
                 }
-                if ui.button("100%").on_hover_text("Un pixel dello schermo = un pixel del monitor").clicked() {
+                if ui.button("100%").on_hover_text("One screen pixel = one monitor pixel").clicked() {
                     self.pv.zoom_req = Some(0.0);
                 }
-                if ui.button("−").on_hover_text("Zoom indietro (anche rotella)").clicked() {
+                if ui.button("−").on_hover_text("Zoom out (also the wheel)").clicked() {
                     self.pv.zoom_req = Some(0.8);
                 }
-                if ui.button("+").on_hover_text("Zoom avanti (anche rotella)").clicked() {
+                if ui.button("+").on_hover_text("Zoom in (also the wheel)").clicked() {
                     self.pv.zoom_req = Some(1.25);
                 }
                 ui.label(egui::RichText::new(format!("{:.0}%", self.pv.zoom_pct)).monospace());
@@ -159,7 +159,7 @@ impl App {
         painter.text(
             Pos2::new(rect.left() + 14.0, rect.bottom() - 6.0),
             egui::Align2::LEFT_BOTTOM,
-            "doppio clic su uno schermo: nuova regione · rotella: zoom · destro/centrale o trascina sul vuoto: muovi · doppio clic sul vuoto: adatta",
+            "double-click a screen: new region · wheel: zoom · right/middle button or drag empty space: move · double-click empty space: fit",
             egui::FontId::proportional(11.0),
             Color32::from_gray(110),
         );
@@ -396,7 +396,7 @@ impl App {
                         if let (Some(s), Some(fi)) = (src, self.project.feeds.iter().position(|f| f.id == self.map.feed)) {
                             self.project.feeds[fi].regions.push(Region::full(&s, 0.0, 0.0));
                             self.map.region = Some(self.project.feeds[fi].regions.len() - 1);
-                            self.status = format!("Nuova regione da «{}»", s.name);
+                            self.status = format!("New region from “{}”", s.name);
                         }
                     }
                 }
@@ -459,7 +459,7 @@ impl App {
                 Stroke::new(if selected { 2.0_f32 } else { 1.0_f32 }, if selected { Color32::from_rgb(255, 160, 40) } else { edge }),
                 egui::StrokeKind::Outside,
             );
-            let caption = if is_proj { format!("Uscita {}  ·  {}×{}", s.name, s.resolution[0], s.resolution[1]) } else { format!("{}  ·  {}×{}", s.name, s.resolution[0], s.resolution[1]) };
+            let caption = if is_proj { format!("Output {}  ·  {}×{}", s.name, s.resolution[0], s.resolution[1]) } else { format!("{}  ·  {}×{}", s.name, s.resolution[0], s.resolution[1]) };
             let cap_clip = Rect::from_min_max(Pos2::new(r.left(), r.bottom()), Pos2::new(r.right().max(r.left() + 40.0), r.bottom() + 18.0)).intersect(work);
             painter.with_clip_rect(cap_clip).text(Pos2::new(r.left(), r.bottom() + 3.0), egui::Align2::LEFT_TOP, caption, egui::FontId::proportional(11.0), Color32::from_gray(170));
             if self.pv.drag.map(|d| d.0) == Some(s.id) {
@@ -476,7 +476,7 @@ impl App {
                     wp.text(
                         r.center(),
                         egui::Align2::CENTER_CENTER,
-                        "Non illumina nessuna\nsuperficie di proiezione",
+                        "It lights no\nprojection surface",
                         egui::FontId::proportional(11.0),
                         Color32::from_rgb(220, 180, 110),
                     );

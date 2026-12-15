@@ -1,7 +1,7 @@
 # Real test of "Chat con Claude": a test VideoPizza (example show, own data folder) sends one
 # message to Claude Code at start and takes a screenshot later, showing the answer.
-param([string]$Message = "Quanti schermi ci sono sul palco? Poi metti il master fade del LED destro a 0.5", [int]$Frame = 12000, [switch]$Files)
-if ($Files) { $Message = "Metti in sequenza sulla timeline i video della cartella test-media, che sta in $((Resolve-Path (Join-Path $PSScriptRoot '..\test-media')).Path)" }
+param([string]$Message = "How many screens are on the stage? Then set the master fade of the Right LED to 0.5", [int]$Frame = 12000, [switch]$Files)
+if ($Files) { $Message = "Put the videos of the test-media folder one after another on the timeline; the folder is in$((Resolve-Path (Join-Path $PSScriptRoot '..\test-media')).Path)" }
 $app = Join-Path $PSScriptRoot "..\target\release"
 $data = Join-Path $env:TEMP "vp-chat-test"
 if (-not (Test-Path $data)) { New-Item -ItemType Directory $data | Out-Null }

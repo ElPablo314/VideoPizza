@@ -1,0 +1,49 @@
+VIDEOPIZZA - video control for live shows
+=========================================
+
+GETTING STARTED
+  1. Copy this whole folder wherever you like (a USB stick works too).
+  2. Double-click  VideoPizza.exe  (nothing to install).
+  3. If Windows shows "Windows protected your PC": click
+     "More info" and then "Run anyway".
+  4. From File > Open... open  Example.videopizza  to see a complete
+     example show.
+
+  Every feature is explained, with pictures, in
+  "VideoPizza Guide.pdf".
+
+WHAT'S IN THE FOLDER
+  VideoPizza.exe          the program
+  ffmpeg.exe, ffprobe.exe read video and audio: keep them here,
+                          beside VideoPizza.exe
+  Example.videopizza      an example show
+  Test media\             a video, a picture and two sounds to drag
+                          into the timeline
+  VideoPizza Guide.pdf    the guide
+  videopizza-mcp.exe      used by "Chat with Claude" and to connect
+                          VideoPizza to Claude: keep it beside VideoPizza.exe
+  VideoPizza.ico          the icon (for a desktop shortcut)
+  FFmpeg-LICENSE.txt      FFmpeg's licence
+
+WHAT YOU NEED
+  - 64-bit Windows 10 or 11, with a graphics card that supports OpenGL 3.3.
+  - Optional: "NDI Tools" (free, from the NDI website) to send the
+    outputs over the network and receive NDI sources ("NDI input" layer).
+  - Optional: Claude Code installed and signed in, for
+    Help > Chat with Claude (commands in plain words, such as "load the
+    videos in the ... folder on the desktop").
+
+MAIN CONTROLS
+  Space                   play / stop
+  Stage / Feed            top centre: 3D stage, or mapping and outputs
+  Right-click             on a screen or projector: its properties
+                          on empty stage: settings
+                          on empty timeline: new layer, including
+                          Live input (capture cards, webcams) and NDI input
+  Drag files              video, pictures and audio straight into the timeline
+  Show mode               locks VideoPizza full screen for the show
+  View                    shows or hides fps and GPU, CPU and RAM use
+  F1                      all the shortcuts
+
+FFmpeg (ffmpeg.org) is distributed under the GPL licence: see FFmpeg-LICENSE.txt.
+FFmpeg's source code is at https://ffmpeg.org and https://www.gyan.dev/ffmpeg/builds/

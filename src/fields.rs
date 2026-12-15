@@ -215,65 +215,65 @@ pub const BLEND_MODES: &[&str] = &[
     "Overlay", "Hard Light", "Soft Light", "Colour Burn", "Darken", "Lighten", "Difference", "Exclusion",
     "Colour Dodge", "Hard Mix", "Over-alpha", "Luma-Matte", "Inv-Luma-Matte",
 ];
-pub const NO_YES: &[&str] = &["No", "Sì"];
+pub const NO_YES: &[&str] = &["No", "Yes"];
 
 pub const COMMON: &[FieldDef] = &[
-    ch("blendMode", "Fusione", "Composizione", BLEND_MODES, 0),
-    fl("opacity", "Opacità", "Composizione", 0.0, 1.0, 0.005, 1.0),
-    fl("brightness", "Luminosità", "Composizione", 0.0, 1.0, 0.005, 1.0),
-    col("tint", "Tinta", "Composizione", 1.0, 1.0, 1.0, 1.0),
+    ch("blendMode", "Blend", "Compositing", BLEND_MODES, 0),
+    fl("opacity", "Opacity", "Compositing", 0.0, 1.0, 0.005, 1.0),
+    fl("brightness", "Brightness", "Compositing", 0.0, 1.0, 0.005, 1.0),
+    col("tint", "Tint", "Compositing", 1.0, 1.0, 1.0, 1.0),
 ];
 
 pub const VIDEO: &[FieldDef] = &[
     FieldDef { key: "video", label: "Video", group: "Media", kind: Kind::Media, default: D::S("clip:Plasma") },
-    fl("speed", "Velocità", "Media", -4.0, 4.0, 0.01, 1.0),
-    ch("mode", "Modalità", "Media", &["Locked", "Free-run", "Normal"], 2),
-    ch("at_end_point", "A fine clip", "Media", &["Loop", "Ping-pong", "Pause"], 0),
-    fl("transition_time", "Tempo di transizione (s)", "Media", 0.0, 10.0, 0.01, 0.0),
-    ch("spread", "Mappatura", "Movimento", SPREAD, 0),
-    fl("size", "Dimensione", "Movimento", 0.0, 10.0, 0.005, 1.0),
-    v2("scale", "Scala", "Movimento", 0.005, 1.0, 1.0),
-    v2("pos", "Posizione", "Movimento", 0.002, 0.0, 0.0),
-    fl("rotation", "Rotazione", "Movimento", -720.0, 720.0, 0.5, 0.0),
-    fl("left", "Sinistra", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("right", "Destra", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("top", "Alto", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("bottom", "Basso", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("cropSoftness", "Vignettatura", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
+    fl("speed", "Speed", "Media", -4.0, 4.0, 0.01, 1.0),
+    ch("mode", "Mode", "Media", &["Locked", "Free-run", "Normal"], 2),
+    ch("at_end_point", "At clip end", "Media", &["Loop", "Ping-pong", "Pause"], 0),
+    fl("transition_time", "Transition time (s)", "Media", 0.0, 10.0, 0.01, 0.0),
+    ch("spread", "Mapping", "Transform", SPREAD, 0),
+    fl("size", "Size", "Transform", 0.0, 10.0, 0.005, 1.0),
+    v2("scale", "Scale", "Transform", 0.005, 1.0, 1.0),
+    v2("pos", "Position", "Transform", 0.002, 0.0, 0.0),
+    fl("rotation", "Rotation", "Transform", -720.0, 720.0, 0.5, 0.0),
+    fl("left", "Left", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("right", "Right", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("top", "Top", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("bottom", "Bottom", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("cropSoftness", "Soft edge", "Crop", 0.0, 1.0, 0.002, 0.0),
 ];
 
 /// How a video or picture goes on its screens: whole on each, or one picture spread across
 /// all of them as the audience sees them.
-pub const SPREAD: &[&str] = &["Intera su ogni schermo", "Spalmata sugli schermi (riempie)", "Spalmata (proporzioni originali)"];
+pub const SPREAD: &[&str] = &["Whole on each screen", "Spread across the screens (fill)", "Spread (original proportions)"];
 
 /// Live input layers: a capture card (Blackmagic…) or camera, placed like a video.
 pub const LIVE: &[FieldDef] = &[
-    FieldDef { key: "device", label: "Ingresso", group: "Ingresso live", kind: Kind::LiveDevice, default: D::S("") },
-    ch("spread", "Mappatura", "Movimento", SPREAD, 0),
-    fl("size", "Dimensione", "Movimento", 0.0, 10.0, 0.005, 1.0),
-    v2("scale", "Scala", "Movimento", 0.005, 1.0, 1.0),
-    v2("pos", "Posizione", "Movimento", 0.002, 0.0, 0.0),
-    fl("rotation", "Rotazione", "Movimento", -720.0, 720.0, 0.5, 0.0),
-    fl("left", "Sinistra", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("right", "Destra", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("top", "Alto", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("bottom", "Basso", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("cropSoftness", "Vignettatura", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
+    FieldDef { key: "device", label: "Input", group: "Live input", kind: Kind::LiveDevice, default: D::S("") },
+    ch("spread", "Mapping", "Transform", SPREAD, 0),
+    fl("size", "Size", "Transform", 0.0, 10.0, 0.005, 1.0),
+    v2("scale", "Scale", "Transform", 0.005, 1.0, 1.0),
+    v2("pos", "Position", "Transform", 0.002, 0.0, 0.0),
+    fl("rotation", "Rotation", "Transform", -720.0, 720.0, 0.5, 0.0),
+    fl("left", "Left", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("right", "Right", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("top", "Top", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("bottom", "Bottom", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("cropSoftness", "Soft edge", "Crop", 0.0, 1.0, 0.002, 0.0),
 ];
 
 /// NDI input layers: a source on the network ("NDI: COMPUTER (name)"), placed like a video.
 pub const NDI_IN: &[FieldDef] = &[
-    FieldDef { key: "device", label: "Sorgente NDI", group: "Ingresso NDI", kind: Kind::LiveDevice, default: D::S("") },
-    ch("spread", "Mappatura", "Movimento", SPREAD, 0),
-    fl("size", "Dimensione", "Movimento", 0.0, 10.0, 0.005, 1.0),
-    v2("scale", "Scala", "Movimento", 0.005, 1.0, 1.0),
-    v2("pos", "Posizione", "Movimento", 0.002, 0.0, 0.0),
-    fl("rotation", "Rotazione", "Movimento", -720.0, 720.0, 0.5, 0.0),
-    fl("left", "Sinistra", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("right", "Destra", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("top", "Alto", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("bottom", "Basso", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
-    fl("cropSoftness", "Vignettatura", "Ritaglio", 0.0, 1.0, 0.002, 0.0),
+    FieldDef { key: "device", label: "NDI source", group: "NDI input", kind: Kind::LiveDevice, default: D::S("") },
+    ch("spread", "Mapping", "Transform", SPREAD, 0),
+    fl("size", "Size", "Transform", 0.0, 10.0, 0.005, 1.0),
+    v2("scale", "Scale", "Transform", 0.005, 1.0, 1.0),
+    v2("pos", "Position", "Transform", 0.002, 0.0, 0.0),
+    fl("rotation", "Rotation", "Transform", -720.0, 720.0, 0.5, 0.0),
+    fl("left", "Left", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("right", "Right", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("top", "Top", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("bottom", "Bottom", "Crop", 0.0, 1.0, 0.002, 0.0),
+    fl("cropSoftness", "Soft edge", "Crop", 0.0, 1.0, 0.002, 0.0),
 ];
 
 pub const COLOUR: &[FieldDef] = &[];
@@ -282,70 +282,70 @@ pub const COLOUR: &[FieldDef] = &[];
 pub const AUDIO: &[FieldDef] = &[
     FieldDef { key: "audio", label: "Audio", group: "Audio", kind: Kind::AudioFile, default: D::S("") },
     fl("volume", "Volume", "Audio", 0.0, 2.0, 0.005, 1.0),
-    fl("fade_in", "Dissolvenza in entrata (s)", "Audio", 0.0, 30.0, 0.05, 0.0),
-    fl("fade_out", "Dissolvenza in uscita (s)", "Audio", 0.0, 30.0, 0.05, 0.0),
+    fl("fade_in", "Fade in (s)", "Audio", 0.0, 30.0, 0.05, 0.0),
+    fl("fade_out", "Fade out (s)", "Audio", 0.0, 30.0, 0.05, 0.0),
 ];
 
 pub const GRADIENT: &[FieldDef] = &[
-    ch("type", "Tipo", "Gradiente", &["Linear", "Radial"], 0),
-    fl("1st_brightness", "Luminosità 1°", "Gradiente", 0.0, 1.0, 0.005, 1.0),
-    col("2nd_colour", "2° colore", "Gradiente", 0.05, 0.1, 0.55, 1.0),
-    fl("2nd_brightness", "Luminosità 2°", "Gradiente", 0.0, 1.0, 0.005, 1.0),
-    v2("position", "Posizione", "Gradiente", 0.002, 0.0, 0.0),
-    fl("length", "Lunghezza", "Gradiente", 0.01, 10.0, 0.005, 1.0),
-    fl("angle", "Angolo", "Gradiente", -720.0, 720.0, 0.5, 0.0),
-    fl("Inner_radius", "Raggio interno", "Gradiente", 0.0, 2.0, 0.002, 0.0),
-    v2("scale", "Scala aspetto", "Gradiente", 0.005, 1.0, 1.0),
-    fl("gamma", "Gamma", "Gradiente", 0.1, 5.0, 0.01, 1.0),
-    ch("interpolation", "Interpolazione", "Gradiente", &["Linear", "SmoothStep"], 0),
+    ch("type", "Type", "Gradient", &["Linear", "Radial"], 0),
+    fl("1st_brightness", "1st brightness", "Gradient", 0.0, 1.0, 0.005, 1.0),
+    col("2nd_colour", "2nd colour", "Gradient", 0.05, 0.1, 0.55, 1.0),
+    fl("2nd_brightness", "2nd brightness", "Gradient", 0.0, 1.0, 0.005, 1.0),
+    v2("position", "Position", "Gradient", 0.002, 0.0, 0.0),
+    fl("length", "Length", "Gradient", 0.01, 10.0, 0.005, 1.0),
+    fl("angle", "Angle", "Gradient", -720.0, 720.0, 0.5, 0.0),
+    fl("Inner_radius", "Inner radius", "Gradient", 0.0, 2.0, 0.002, 0.0),
+    v2("scale", "Aspect scale", "Gradient", 0.005, 1.0, 1.0),
+    fl("gamma", "Gamma", "Gradient", 0.1, 5.0, 0.01, 1.0),
+    ch("interpolation", "Interpolation", "Gradient", &["Linear", "SmoothStep"], 0),
 ];
 
 pub const STROBE: &[FieldDef] = &[
-    fl("rate", "Frequenza (Hz)", "Strobo", 0.0, 30.0, 0.05, 4.0),
-    fl("proportion", "Proporzione", "Strobo", 0.0, 1.0, 0.005, 0.5),
-    fl("attack", "Attacco", "Strobo", 0.0, 1.0, 0.005, 0.0),
-    fl("decay", "Decadimento", "Strobo", 0.0, 1.0, 0.005, 0.0),
-    fl("cycle", "Ciclo (battiti)", "Strobo", 0.125, 16.0, 0.01, 1.0),
-    ch("randomise", "Casuale", "Strobo", NO_YES, 0),
-    ch("locked", "Agganciato ai battiti", "Strobo", NO_YES, 1),
-    fl("min_brightness", "Luminosità minima", "Strobo", 0.0, 1.0, 0.005, 0.0),
+    fl("rate", "Rate (Hz)", "Strobe", 0.0, 30.0, 0.05, 4.0),
+    fl("proportion", "Proportion", "Strobe", 0.0, 1.0, 0.005, 0.5),
+    fl("attack", "Attack", "Strobe", 0.0, 1.0, 0.005, 0.0),
+    fl("decay", "Decay", "Strobe", 0.0, 1.0, 0.005, 0.0),
+    fl("cycle", "Cycle (beats)", "Strobe", 0.125, 16.0, 0.01, 1.0),
+    ch("randomise", "Random", "Strobe", NO_YES, 0),
+    ch("locked", "Locked to the beat", "Strobe", NO_YES, 1),
+    fl("min_brightness", "Minimum brightness", "Strobe", 0.0, 1.0, 0.005, 0.0),
 ];
 
 pub const NOISE: &[FieldDef] = &[
-    ch("mode", "Modalità", "Rumore", &["Relative", "Absolute"], 0),
-    ch("colour", "Colore", "Rumore", &["Greyscale", "Colour"], 0),
-    fl("strength", "Intensità", "Rumore", 0.0, 1.0, 0.005, 0.3),
+    ch("mode", "Mode", "Noise", &["Relative", "Absolute"], 0),
+    ch("colour", "Colour", "Noise", &["Greyscale", "Colour"], 0),
+    fl("strength", "Strength", "Noise", 0.0, 1.0, 0.005, 0.3),
 ];
 
 pub const TEST_PATTERN: &[FieldDef] = &[
-    ch("circles", "Cerchi", "Pattern", NO_YES, 1),
-    fl("circleRadius", "Raggio cerchio", "Pattern", 0.0, 1.0, 0.002, 0.45),
-    ch("label", "Etichetta", "Pattern", NO_YES, 1),
-    ch("logo", "Logo VideoPizza al centro", "Pattern", NO_YES, 1),
-    ch("gridMode", "Griglia", "Pattern", &["Off", "Lines"], 1),
-    int("gridSpacing", "Passo griglia (px)", "Pattern", 8, 2000, 120.0),
-    int("subGridSpacing", "Passo sotto-griglia (px)", "Pattern", 0, 2000, 30.0),
+    ch("circles", "Circles", "Pattern", NO_YES, 1),
+    fl("circleRadius", "Circle radius", "Pattern", 0.0, 1.0, 0.002, 0.45),
+    ch("label", "Label", "Pattern", NO_YES, 1),
+    ch("logo", "VideoPizza logo in the middle", "Pattern", NO_YES, 1),
+    ch("gridMode", "Grid", "Pattern", &["Off", "Lines"], 1),
+    int("gridSpacing", "Grid spacing (px)", "Pattern", 8, 2000, 120.0),
+    int("subGridSpacing", "Sub-grid spacing (px)", "Pattern", 0, 2000, 30.0),
 ];
 
 pub const CHEVRON: &[FieldDef] = &[
-    fl("firstBrightness", "Luminosità", "Chevron", 0.0, 1.0, 0.005, 1.0),
-    fl("speed", "Velocità", "Chevron", -10.0, 10.0, 0.01, 1.0),
-    fl("angle", "Angolo", "Chevron", -720.0, 720.0, 0.5, 0.0),
-    fl("spacing", "Spaziatura", "Chevron", 0.01, 2.0, 0.002, 0.2),
-    fl("width", "Spessore", "Chevron", 0.0, 1.0, 0.005, 0.5),
-    fl("rotation", "Rotazione", "Chevron", -720.0, 720.0, 0.5, 0.0),
+    fl("firstBrightness", "Brightness", "Chevron", 0.0, 1.0, 0.005, 1.0),
+    fl("speed", "Speed", "Chevron", -10.0, 10.0, 0.01, 1.0),
+    fl("angle", "Angle", "Chevron", -720.0, 720.0, 0.5, 0.0),
+    fl("spacing", "Spacing", "Chevron", 0.01, 2.0, 0.002, 0.2),
+    fl("width", "Width", "Chevron", 0.0, 1.0, 0.005, 0.5),
+    fl("rotation", "Rotation", "Chevron", -720.0, 720.0, 0.5, 0.0),
 ];
 
 pub const KALEIDOSCOPE: &[FieldDef] = &[
-    int("repeats", "Ripetizioni", "Caleidoscopio", 1, 32, 6.0),
-    fl("zoom", "Zoom", "Caleidoscopio", 0.05, 10.0, 0.005, 1.0),
-    fl("source_rotation_offset", "Rotazione sorgente", "Caleidoscopio", -720.0, 720.0, 0.5, 0.0),
-    fl("source_rotation_speed", "Velocità rot. sorgente", "Caleidoscopio", -360.0, 360.0, 0.5, 0.0),
-    fl("rotation_offset", "Rotazione", "Caleidoscopio", -720.0, 720.0, 0.5, 0.0),
-    fl("rotation_speed", "Velocità rotazione (°/s)", "Caleidoscopio", -360.0, 360.0, 0.5, 10.0),
+    int("repeats", "Repeats", "Kaleidoscope", 1, 32, 6.0),
+    fl("zoom", "Zoom", "Kaleidoscope", 0.05, 10.0, 0.005, 1.0),
+    fl("source_rotation_offset", "Source rotation", "Kaleidoscope", -720.0, 720.0, 0.5, 0.0),
+    fl("source_rotation_speed", "Source rotation speed", "Kaleidoscope", -360.0, 360.0, 0.5, 0.0),
+    fl("rotation_offset", "Rotation", "Kaleidoscope", -720.0, 720.0, 0.5, 0.0),
+    fl("rotation_speed", "Rotation speed (°/s)", "Kaleidoscope", -360.0, 360.0, 0.5, 10.0),
 ];
 
-pub const INTERP: &[&str] = &["Gradino", "Lineare", "Morbido"];
+pub const INTERP: &[&str] = &["Step", "Linear", "Smooth"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Key {

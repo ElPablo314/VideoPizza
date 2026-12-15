@@ -42,17 +42,34 @@ impl ModuleKind {
     pub fn label(self) -> &'static str {
         match self {
             ModuleKind::Video => "Video",
-            ModuleKind::Colour => "Colore",
-            ModuleKind::Gradient => "Gradiente",
-            ModuleKind::Strobe => "Strobo",
-            ModuleKind::Noise => "Rumore",
-            ModuleKind::TestPattern => "Pattern di test",
+            ModuleKind::Colour => "Colour",
+            ModuleKind::Gradient => "Gradient",
+            ModuleKind::Strobe => "Strobe",
+            ModuleKind::Noise => "Noise",
+            ModuleKind::TestPattern => "Test pattern",
             ModuleKind::Chevron => "Chevron",
-            ModuleKind::Kaleidoscope => "Caleidoscopio",
+            ModuleKind::Kaleidoscope => "Kaleidoscope",
             ModuleKind::Audio => "Audio",
-            ModuleKind::LiveInput => "Ingresso live",
-            ModuleKind::NdiInput => "Ingresso NDI",
+            ModuleKind::LiveInput => "Live input",
+            ModuleKind::NdiInput => "NDI input",
         }
+    }
+
+    /// The kind with this name (any case), also by the Italian names it had before.
+    pub fn from_label(name: &str) -> Option<ModuleKind> {
+        let old = match name.to_lowercase().as_str() {
+            "colore" => "Colour",
+            "color" => "Colour",
+            "gradiente" => "Gradient",
+            "strobo" => "Strobe",
+            "rumore" => "Noise",
+            "pattern di test" => "Test pattern",
+            "caleidoscopio" => "Kaleidoscope",
+            "ingresso live" => "Live input",
+            "ingresso ndi" => "NDI input",
+            _ => name,
+        };
+        Self::ALL.iter().copied().find(|m| m.label().eq_ignore_ascii_case(old))
     }
 
     /// Layers that show a live picture (capture card, camera, NDI): drawn like video.
@@ -242,7 +259,7 @@ pub struct Cue {
 }
 
 /// What happens when playback reaches the end of a section.
-pub const SECTION_END: &[&str] = &["Continua", "Ferma", "Ripeti"];
+pub const SECTION_END: &[&str] = &["Continue", "Stop", "Repeat"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Track {
@@ -427,8 +444,8 @@ impl Screen {
     }
     pub fn kind_label(&self) -> &'static str {
         match self.kind {
-            ScreenKind::Led => "Schermo LED",
-            ScreenKind::Projection => "Superficie di proiezione",
+            ScreenKind::Led => "LED screen",
+            ScreenKind::Projection => "Projection surface",
         }
     }
     /// Centre, horizontal axis, vertical axis (both unit length) and facing direction.
@@ -508,7 +525,7 @@ impl Projector {
 }
 
 pub const RENDER_MODES: &[&str] = &["Invisible", "Beam", "Wire", "Beam And Wire"];
-pub const CONTENT_SIDES: &[&str] = &["Entrambi i lati", "Solo davanti", "Solo dietro"];
+pub const CONTENT_SIDES: &[&str] = &["Both sides", "Front only", "Back only"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Stage {
@@ -543,10 +560,10 @@ fn default_quality() -> usize {
     3
 }
 
-pub const OUTPUT_QUALITY: &[(&str, f32)] = &[("Bassa (640 px)", 640.0), ("Media (1280 px)", 1280.0), ("Alta (1920 px)", 1920.0), ("Piena (risoluzione nativa)", 16384.0)];
+pub const OUTPUT_QUALITY: &[(&str, f32)] = &[("Low (640 px)", 640.0), ("Medium (1280 px)", 1280.0), ("High (1920 px)", 1920.0), ("Full (native resolution)", 16384.0)];
 /// How sharp the previews are (Stage, mapping thumbnails): longest side in pixels, never above the screen's own resolution.
-pub const PREVIEW_QUALITY: &[(&str, f32)] = &[("Bassa (480 px)", 480.0), ("Media (960 px)", 960.0), ("Alta (1920 px)", 1920.0), ("Piena (risoluzione nativa)", 16384.0)];
-pub const OUTPUT_FIT: &[&str] = &["Proporzioni", "Riempi", "Pixel 1:1"];
+pub const PREVIEW_QUALITY: &[(&str, f32)] = &[("Low (480 px)", 480.0), ("Medium (960 px)", 960.0), ("High (1920 px)", 1920.0), ("Full (native resolution)", 16384.0)];
+pub const OUTPUT_FIT: &[&str] = &["Keep proportions", "Fill", "Pixel 1:1"];
 
 /// One piece of a virtual output: a part of a stage screen (input mapping) placed,
 /// scaled and turned on the output (output mapping).
@@ -729,8 +746,8 @@ pub struct MidiMap {
 
 pub const PROJECT_FPS: &[(f64, &str)] = &[(23.976, "23,976"), (24.0, "24"), (25.0, "25"), (29.97, "29,97"), (30.0, "30"), (50.0, "50"), (59.94, "59,94"), (60.0, "60")];
 pub const OUTPUT_FPS: &[(f64, &str)] = &[
-    (0.0, "Automatico (refresh dello schermo)"),
-    (-1.0, "Come il progetto"),
+    (0.0, "Automatic (screen refresh rate)"),
+    (-1.0, "Same as the project"),
     (24.0, "24"),
     (25.0, "25"),
     (30.0, "30"),
@@ -770,19 +787,19 @@ impl Project {
             }
             let Some(s) = self.stage.screens.iter().find(|s| s.id == self.outputs[i].screen).cloned() else { continue };
             let id = self.new_feed_id();
-            self.feeds.push(Feed::new(id, &format!("Uscita {}", s.name), s.resolution, vec![Region::full(&s, 0.0, 0.0)]));
+            self.feeds.push(Feed::new(id, &format!("Output {}", s.name), s.resolution, vec![Region::full(&s, 0.0, 0.0)]));
             self.outputs[i].feed = id;
             self.outputs[i].fit = if self.outputs[i].stretch { 1 } else { 0 };
             self.outputs[i].screen = 0;
         }
     }
 
-    /// The show the app opens with (and "Nuovo spettacolo"): one LED screen in the centre,
+    /// The show the app opens with (and "New show"): one LED screen in the centre,
     /// 50 people and a test pattern layer.
     pub fn blank() -> Self {
         let screen = Screen {
             id: 1,
-            name: "LED centrale".into(),
+            name: "Centre LED".into(),
             offset: [0.0, 3.2, 0.0],
             rotation: [0.0, 0.0, 0.0],
             size: [9.6, 5.4],
@@ -792,8 +809,8 @@ impl Project {
             master_fade: 1.0,
             kind: ScreenKind::Led,
         };
-        let mut t = Track::new("Traccia 1");
-        t.cues.push(Cue { beat: 0.0, note: "Inizio".into(), section: true, at_end: 0 });
+        let mut t = Track::new("Track 1");
+        t.cues.push(Cue { beat: 0.0, note: "Start".into(), section: true, at_end: 0 });
         // four layers ready to fill: video, picture, sound, and the test pattern underneath
         let len = t.length_beats;
         let empty = |id: u64, kind: ModuleKind, name: &str, key: &str| {
@@ -801,14 +818,14 @@ impl Project {
             l.params.insert(key.into(), FieldValue::S(String::new()));
             l
         };
-        let pattern = Layer::new(4, ModuleKind::TestPattern, "Pattern di test", 0.0, len);
-        t.layers = vec![empty(1, ModuleKind::Video, "Video", "video"), empty(2, ModuleKind::Video, "Immagine", "video"), empty(3, ModuleKind::Audio, "Audio", "audio"), pattern];
-        let feeds = vec![Feed::new(1, "Uscita LED centrale", [1920, 1080], vec![Region::full(&screen, 0.0, 0.0)])];
+        let pattern = Layer::new(4, ModuleKind::TestPattern, "Test pattern", 0.0, len);
+        t.layers = vec![empty(1, ModuleKind::Video, "Video", "video"), empty(2, ModuleKind::Video, "Picture", "video"), empty(3, ModuleKind::Audio, "Audio", "audio"), pattern];
+        let feeds = vec![Feed::new(1, "Centre LED output", [1920, 1080], vec![Region::full(&screen, 0.0, 0.0)])];
         Project {
             outputs: vec![],
             feeds,
             preview_layout: BTreeMap::new(),
-            name: "Nuovo spettacolo".into(),
+            name: "New show".into(),
             stage: Stage { floor_size: [30.0, 30.0], people: 50, screens: vec![screen], projectors: vec![] },
             tracks: vec![t],
             current: 0,
@@ -828,7 +845,7 @@ impl Project {
         let screens = vec![
             Screen {
                 id: 1,
-                name: "LED centrale".into(),
+                name: "Centre LED".into(),
                 offset: [0.0, 3.0, -2.0],
                 rotation: [0.0, 0.0, 0.0],
                 size: [9.6, 5.4],
@@ -840,7 +857,7 @@ impl Project {
             },
             Screen {
                 id: 2,
-                name: "LED sinistro".into(),
+                name: "Left LED".into(),
                 offset: [-7.6, 3.2, -0.6],
                 rotation: [0.0, 32.0, 0.0],
                 size: [3.2, 5.6],
@@ -852,7 +869,7 @@ impl Project {
             },
             Screen {
                 id: 3,
-                name: "LED destro".into(),
+                name: "Right LED".into(),
                 offset: [7.6, 3.2, -0.6],
                 rotation: [0.0, -32.0, 0.0],
                 size: [3.2, 5.6],
@@ -864,7 +881,7 @@ impl Project {
             },
             Screen {
                 id: 4,
-                name: "Striscia palco".into(),
+                name: "Stage strip".into(),
                 offset: [0.0, 0.5, 1.2],
                 rotation: [0.0, 0.0, 0.0],
                 size: [12.0, 0.6],
@@ -876,7 +893,7 @@ impl Project {
             },
             Screen {
                 id: 5,
-                name: "Telo superiore".into(),
+                name: "Top screen".into(),
                 offset: [0.0, 9.2, -3.0],
                 rotation: [0.0, 0.0, 0.0],
                 size: [18.0, 3.2],
@@ -890,7 +907,7 @@ impl Project {
         let projectors = vec![
             Projector {
                 id: 1,
-                name: "Proiettore 1".into(),
+                name: "Projector 1".into(),
                 offset: [-4.0, 7.5, 14.0],
                 rotation: [-14.0, -12.0, 0.0],
                 colour: [0.2, 0.8, 1.0],
@@ -902,7 +919,7 @@ impl Project {
             },
             Projector {
                 id: 2,
-                name: "Proiettore 2".into(),
+                name: "Projector 2".into(),
                 offset: [4.0, 7.5, 14.0],
                 rotation: [-14.0, 12.0, 0.0],
                 colour: [1.0, 0.6, 0.2],
@@ -914,7 +931,7 @@ impl Project {
             },
             Projector {
                 id: 3,
-                name: "Proiettore telo".into(),
+                name: "Screen projector".into(),
                 offset: [0.0, 9.2, 13.0],
                 rotation: [0.0, 0.0, 0.0],
                 colour: [0.85, 0.5, 1.0],
@@ -926,14 +943,14 @@ impl Project {
             },
         ];
 
-        let mut t = Track::new("Spettacolo principale");
+        let mut t = Track::new("Main show");
         t.bpm = 120.0;
         t.length_beats = 64.0;
         t.cues = vec![
             Cue { beat: 0.0, note: "Intro".into(), section: true, at_end: 0 },
-            Cue { beat: 16.0, note: "Strofa".into(), section: true, at_end: 0 },
-            Cue { beat: 28.0, note: "luci giù".into(), section: false, at_end: 0 },
-            Cue { beat: 32.0, note: "Ritornello".into(), section: true, at_end: 0 },
+            Cue { beat: 16.0, note: "Verse".into(), section: true, at_end: 0 },
+            Cue { beat: 28.0, note: "lights down".into(), section: false, at_end: 0 },
+            Cue { beat: 32.0, note: "Chorus".into(), section: true, at_end: 0 },
             Cue { beat: 48.0, note: "Finale".into(), section: true, at_end: 0 },
         ];
 
@@ -944,16 +961,16 @@ impl Project {
         };
         let mut layers = Vec::new();
 
-        let mut strobe = Layer::new(next(), ModuleKind::Strobe, "Strobo finale", 52.0, 12.0);
+        let mut strobe = Layer::new(next(), ModuleKind::Strobe, "Final strobe", 52.0, 12.0);
         strobe.screens = vec![1];
         strobe.params.insert("brightness".into(), FieldValue::F(0.7));
         layers.push(strobe);
 
-        let mut noise = Layer::new(next(), ModuleKind::Noise, "Grana", 40.0, 16.0);
+        let mut noise = Layer::new(next(), ModuleKind::Noise, "Grain", 40.0, 16.0);
         noise.params.insert("strength".into(), FieldValue::F(0.25));
         layers.push(noise);
 
-        let mut kal = Layer::new(next(), ModuleKind::Kaleidoscope, "Caleidoscopio", 24.0, 8.0);
+        let mut kal = Layer::new(next(), ModuleKind::Kaleidoscope, "Kaleidoscope", 24.0, 8.0);
         kal.screens = vec![1];
         layers.push(kal);
 
@@ -963,8 +980,8 @@ impl Project {
         chev.screens = vec![2, 3, 4, 5];
         layers.push(chev);
 
-        let mut bars = Layer::new(next(), ModuleKind::Video, "Video barre", 32.0, 32.0);
-        bars.params.insert("video".into(), FieldValue::S("clip:Barre colore".into()));
+        let mut bars = Layer::new(next(), ModuleKind::Video, "Bars video", 32.0, 32.0);
+        bars.params.insert("video".into(), FieldValue::S("clip:Color bars".into()));
         bars.params.insert("mode".into(), FieldValue::I(0));
         bars.params.insert("blendMode".into(), FieldValue::I(8));
         bars.screens = vec![1, 4];
@@ -981,7 +998,7 @@ impl Project {
         );
         layers.push(bars);
 
-        let mut plasma = Layer::new(next(), ModuleKind::Video, "Video plasma", 0.0, 48.0);
+        let mut plasma = Layer::new(next(), ModuleKind::Video, "Plasma video", 0.0, 48.0);
         plasma.params.insert("video".into(), FieldValue::S("clip:Plasma".into()));
         plasma.screens = vec![1];
         plasma.keys.insert(
@@ -999,7 +1016,7 @@ impl Project {
         plasma.params.insert("blendMode".into(), FieldValue::I(1));
         layers.push(plasma);
 
-        let mut grad = Layer::new(next(), ModuleKind::Gradient, "Sfondo gradiente", 0.0, 64.0);
+        let mut grad = Layer::new(next(), ModuleKind::Gradient, "Gradient background", 0.0, 64.0);
         grad.params.insert("tint".into(), FieldValue::C([0.9, 0.2, 0.5, 1.0]));
         grad.params.insert("angle".into(), FieldValue::F(90.0));
         grad.keys.insert(
@@ -1014,7 +1031,7 @@ impl Project {
         );
         layers.push(grad);
 
-        let test = Layer::new(next(), ModuleKind::TestPattern, "Pattern di test", 0.0, 64.0);
+        let test = Layer::new(next(), ModuleKind::TestPattern, "Test pattern", 0.0, 64.0);
         let mut test = test;
         test.enabled = false;
         layers.push(test);
@@ -1022,18 +1039,18 @@ impl Project {
         t.layers = layers;
 
         // a second, short track to play over the main one from the track list
-        let mut t2 = Track::new("Effetti luce");
+        let mut t2 = Track::new("Light effects");
         t2.bpm = 128.0;
         t2.length_beats = 32.0;
         t2.cues = vec![
-            Cue { beat: 0.0, note: "Lampi".into(), section: true, at_end: 0 },
-            Cue { beat: 16.0, note: "Onde".into(), section: true, at_end: 2 },
+            Cue { beat: 0.0, note: "Flashes".into(), section: true, at_end: 0 },
+            Cue { beat: 16.0, note: "Waves".into(), section: true, at_end: 2 },
         ];
-        let mut fx1 = Layer::new(next(), ModuleKind::Strobe, "Lampi bianchi", 0.0, 16.0);
+        let mut fx1 = Layer::new(next(), ModuleKind::Strobe, "White flashes", 0.0, 16.0);
         fx1.params.insert("brightness".into(), FieldValue::F(0.5));
         fx1.screens = vec![2, 3];
-        let mut fx2 = Layer::new(next(), ModuleKind::Video, "Onde sul telo", 16.0, 16.0);
-        fx2.params.insert("video".into(), FieldValue::S("clip:Onde".into()));
+        let mut fx2 = Layer::new(next(), ModuleKind::Video, "Waves on the screen", 16.0, 16.0);
+        fx2.params.insert("video".into(), FieldValue::S("clip:Waves".into()));
         fx2.params.insert("blendMode".into(), FieldValue::I(2));
         fx2.screens = vec![5];
         t2.layers = vec![fx1, fx2];
@@ -1042,10 +1059,10 @@ impl Project {
         // Two example virtual outputs: the centre LED on its own, and the side LEDs and the
         // stage strip packed into one 1920×1200 output (half of the strip turned 90°).
         let feeds = vec![
-            Feed::new(1, "Uscita LED centrale", [1920, 1080], vec![Region::full(&screens[0], 0.0, 0.0)]),
+            Feed::new(1, "Centre LED output", [1920, 1080], vec![Region::full(&screens[0], 0.0, 0.0)]),
             Feed::new(
                 2,
-                "Uscita LED laterali + striscia",
+                "Side LEDs + strip output",
                 [1920, 1200],
                 vec![
                     Region::full(&screens[1], 0.0, 0.0),
@@ -1055,13 +1072,13 @@ impl Project {
                 ],
             ),
             // what the projector throws on the projection screen, ready for its video output
-            Feed::new(3, "Uscita proiettore telo", [1920, 1080], vec![Region::from_source(projectors[2].source_key(), [1920, 1080], 0.0, 0.0)]),
+            Feed::new(3, "Screen projector output", [1920, 1080], vec![Region::from_source(projectors[2].source_key(), [1920, 1080], 0.0, 0.0)]),
         ];
         Project {
             outputs: vec![],
             feeds,
             preview_layout: BTreeMap::new(),
-            name: "Spettacolo di prova".into(),
+            name: "Test show".into(),
             stage: Stage { floor_size: [30.0, 30.0], people: 60, screens, projectors },
             tracks: vec![t, t2],
             current: 0,
@@ -1135,13 +1152,24 @@ mod tests {
         let mut names = std::collections::HashSet::new();
         for k in ModuleKind::ALL {
             assert!(!k.label().is_empty());
-            assert!(names.insert(k.label()), "nome ripetuto: {}", k.label());
-            assert!(!k.fields().is_empty(), "{} senza valori", k.label());
+            assert!(names.insert(k.label()), "repeated name: {}", k.label());
+            assert!(!k.fields().is_empty(), "{} has no values", k.label());
             let mut keys = std::collections::HashSet::new();
             for f in k.fields() {
-                assert!(keys.insert(f.key), "{}: chiave ripetuta {}", k.label(), f.key);
+                assert!(keys.insert(f.key), "{}: repeated key {}", k.label(), f.key);
             }
         }
+    }
+
+    #[test]
+    fn italian_names_from_older_shows_still_work() {
+        assert_eq!(ModuleKind::from_label("Strobo"), Some(ModuleKind::Strobe));
+        assert_eq!(ModuleKind::from_label("ingresso ndi"), Some(ModuleKind::NdiInput));
+        assert_eq!(ModuleKind::from_label("Kaleidoscope"), Some(ModuleKind::Kaleidoscope));
+        assert_eq!(ModuleKind::from_label("nothing"), None);
+        assert_eq!(crate::render::clip_name("Barre colore"), "Color bars");
+        assert_eq!(crate::render::clip_name("Plasma"), "Plasma");
+        assert!(crate::render::CLIPS.contains(&crate::render::clip_name("Conto alla rovescia")));
     }
 
     #[test]

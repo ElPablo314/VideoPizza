@@ -1,4 +1,4 @@
-# Takes the pictures for the guide: each one is VideoPizza started with a test switch and
+﻿# Takes the pictures for the guide: each one is VideoPizza started with a test switch and
 # --screenshot, then saved as JPEG in guide\img.
 param([string]$Exe, [string]$Media)
 $img = Join-Path $PSScriptRoot "img"
@@ -13,13 +13,13 @@ $shots = [ordered]@{
     "07-projmenu"   = @{ PALCO_VIEW = "stage"; PALCO_MENU_TEST = "projector1" }
     "08-newlayer"   = @{ PALCO_VIEW = "stage"; PALCO_GUIDE_MENU = "newlayer" }
     "09-layout"     = @{ PALCO_VIEW = "stage"; PALCO_GUIDE_MENU = "layout" }
-    "10-import"     = @{ PALCO_VIEW = "stage"; PALCO_IMPORT = "$Media\video-prova.mp4;$Media\immagine.png;$Media\musica.mp3"; PALCO_IMPORT_AT = "2,1" }
+    "10-import"     = @{ PALCO_VIEW = "stage"; PALCO_IMPORT = "$Media\test-video.mp4;$Media\picture.png;$Media\music.mp3"; PALCO_IMPORT_AT = "2,1" }
     "11-mapping"    = @{ PALCO_OUTPUTS = "map" }
     "12-deform"     = @{ PALCO_OUTPUTS = "map"; PALCO_DEFORM = "1" }
     "13-outputs"    = @{ PALCO_OUTPUTS = "1" }
     "14-mcp"        = @{ PALCO_VIEW = "stage"; PALCO_MCP_WIN = "1" }
-    "15-video"      = @{ PALCO_VIEW = "stage"; PALCO_TEST_VIDEO = "$Media\video-prova.mp4" }
-    "16-chat"       = @{ PALCO_VIEW = "stage"; PALCO_CHAT = "1"; PALCO_CHAT_INPUT = "Metti uno dopo l'altro i video della cartella Concerto sul desktop, poi abbassa la luminosit$([char]0xE0) del LED destro a met$([char]0xE0)" }
+    "15-video"      = @{ PALCO_VIEW = "stage"; PALCO_TEST_VIDEO = "$Media\test-video.mp4" }
+    "16-chat"       = @{ PALCO_VIEW = "stage"; PALCO_CHAT = "1"; PALCO_CHAT_INPUT = "Put the videos of the Concert folder on the desktop one after another, then turn the Right LED's brightness down to half" }
     "17-ndi"        = @{ PALCO_TEST_LIVE = "ndi"; PALCO_SHOT_FRAME = "700" }
 }
 Add-Type -AssemblyName System.Drawing

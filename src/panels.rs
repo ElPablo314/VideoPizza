@@ -60,7 +60,7 @@ pub fn load_layouts() -> Vec<Layout> {
 
 /// Keep the layouts on disk.
 pub fn store_layouts(list: &[Layout]) -> Result<(), String> {
-    let p = layouts_file().ok_or("cartella dei dati non trovata")?;
+    let p = layouts_file().ok_or("data folder not found")?;
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
@@ -106,7 +106,7 @@ impl Panels {
             .order(egui::Order::Foreground)
             .fixed_pos(Pos2::new(rect.right() - off, rect.top() + 5.0))
             .show(ctx, |ui| {
-                let tip = if locked { "Posizione bloccata: clic per sbloccare" } else { "Blocca la posizione e la misura di questa finestra" };
+                let tip = if locked { "Position locked: click to unlock" } else { "Lock the position and size of this window" };
                 let (r, resp) = ui.allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::click());
                 let resp = resp.on_hover_text(tip);
                 let c = if locked {

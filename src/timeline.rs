@@ -498,7 +498,7 @@ impl App {
                 if let Hit::Ruler(b) = hit(self, p) {
                     let b = snap(b, quant);
                     let t = self.project.track_mut();
-                    t.cues.push(Cue { beat: b, note: "Nota".into(), section: false, at_end: 0 });
+                    t.cues.push(Cue { beat: b, note: "Note".into(), section: false, at_end: 0 });
                     t.sort_cues();
                     self.show_cues = true;
                 }
@@ -679,7 +679,7 @@ impl App {
             painter.text(
                 Pos2::new(bars.left() + 20.0, rows.top() + 20.0),
                 Align2::LEFT_TOP,
-                "Nessun layer — usa «+ Layer» per aggiungere un contenuto",
+                "No layers — use “+ Layer” to add some content",
                 FontId::proportional(13.0),
                 Color32::from_gray(120),
             );
@@ -697,8 +697,8 @@ impl App {
             }
             let col = if c.section { Color32::from_rgb(230, 140, 40) } else { Color32::from_rgb(70, 190, 190) };
             let label = match (c.section, c.at_end) {
-                (true, 1) => format!("{} · ferma", c.note),
-                (true, 2) => format!("{} · ripeti", c.note),
+                (true, 1) => format!("{} · stop", c.note),
+                (true, 2) => format!("{} · repeat", c.note),
                 _ => c.note.clone(),
             };
             let galley = ui.fonts(|f| f.layout_no_wrap(label, FontId::proportional(10.5), Color32::BLACK));
@@ -755,8 +755,8 @@ impl App {
         if !hovered.is_empty() {
             let accent = Color32::from_rgb(255, 170, 70);
             painter.rect_stroke(rect.shrink(1.0), 4.0, Stroke::new(2.0_f32, accent), egui::StrokeKind::Inside);
-            let kinds: Vec<&str> = hovered.iter().map(|p| crate::media::kind_of(p).map(|k| k.label()).unwrap_or("non supportato")).collect();
-            let mut text = format!("Rilascia per aggiungere: {}", kinds.join(", "));
+            let kinds: Vec<&str> = hovered.iter().map(|p| crate::media::kind_of(p).map(|k| k.label()).unwrap_or("not supported")).collect();
+            let mut text = format!("Drop to add: {}", kinds.join(", "));
             if let Some(p) = crate::app::os_cursor_pos(ui.ctx()) {
                 if let Some((beat, row)) = self.tl.place_at(p) {
                     let n = self.project.track().layers.len();
@@ -769,7 +769,7 @@ impl App {
                     if on_layer {
                         let y = row_y(row);
                         painter.rect_stroke(Rect::from_min_max(Pos2::new(bars.left(), y), Pos2::new(bars.right(), y + ROW_H)), 2.0, Stroke::new(2.0_f32, accent), egui::StrokeKind::Inside);
-                        text = format!("Rilascia per sostituire il file di «{}»", self.project.track().layers[row].name);
+                        text = format!("Drop to replace the file of “{}”", self.project.track().layers[row].name);
                     } else {
                         let y = row_y(row.min(n));
                         painter.line_segment([Pos2::new(bars.left(), y), Pos2::new(bars.right(), y)], Stroke::new(2.0_f32, accent));
@@ -783,28 +783,28 @@ impl App {
     fn transport_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             let big = |s: &str| egui::RichText::new(s).size(15.0);
-            if ui.add(egui::Button::new(big("⏮")).min_size(Vec2::new(30.0, 24.0))).on_hover_text("Torna all'inizio (Home)").clicked() {
+            if ui.add(egui::Button::new(big("⏮")).min_size(Vec2::new(30.0, 24.0))).on_hover_text("Back to the start (Home)").clicked() {
                 self.jump(0.0);
             }
-            if ui.add(egui::Button::new(big("⏪")).min_size(Vec2::new(30.0, 24.0))).on_hover_text("Sezione precedente (PagSu)").clicked() {
+            if ui.add(egui::Button::new(big("⏪")).min_size(Vec2::new(30.0, 24.0))).on_hover_text("Previous section (PgUp)").clicked() {
                 self.cmd_prev_section();
             }
             let playing_all = self.playing && self.play_mode == PlayMode::Play;
-            if ui.add(egui::Button::new(big("▶")).selected(playing_all).min_size(Vec2::new(34.0, 24.0))).on_hover_text("Play (Spazio)").clicked() {
+            if ui.add(egui::Button::new(big("▶")).selected(playing_all).min_size(Vec2::new(34.0, 24.0))).on_hover_text("Play (Space)").clicked() {
                 self.cmd_play();
             }
             let ps = self.playing && self.play_mode == PlayMode::Section;
-            if ui.add(egui::Button::new(big("▶|")).selected(ps).min_size(Vec2::new(34.0, 24.0))).on_hover_text("Suona fino a fine sezione").clicked() {
+            if ui.add(egui::Button::new(big("▶|")).selected(ps).min_size(Vec2::new(34.0, 24.0))).on_hover_text("Play to the end of the section").clicked() {
                 self.cmd_play_section();
             }
             let lp = self.playing && self.play_mode == PlayMode::Loop;
-            if ui.add(egui::Button::new(big("🔁")).selected(lp).min_size(Vec2::new(34.0, 24.0))).on_hover_text("Ripeti la sezione").clicked() {
+            if ui.add(egui::Button::new(big("🔁")).selected(lp).min_size(Vec2::new(34.0, 24.0))).on_hover_text("Repeat the section").clicked() {
                 self.cmd_loop_section();
             }
-            if ui.add(egui::Button::new(big("⏹")).selected(!self.playing).min_size(Vec2::new(34.0, 24.0))).on_hover_text("Stop (Spazio)").clicked() {
+            if ui.add(egui::Button::new(big("⏹")).selected(!self.playing).min_size(Vec2::new(34.0, 24.0))).on_hover_text("Stop (Space)").clicked() {
                 self.cmd_stop();
             }
-            if ui.add(egui::Button::new(big("⏩")).min_size(Vec2::new(30.0, 24.0))).on_hover_text("Sezione successiva (PagGiù)").clicked() {
+            if ui.add(egui::Button::new(big("⏩")).min_size(Vec2::new(30.0, 24.0))).on_hover_text("Next section (PgDn)").clicked() {
                 self.cmd_next_section();
             }
             ui.separator();
@@ -840,25 +840,25 @@ impl App {
                         }
                     }
                 });
-                if ui.button("Lista tracce").on_hover_text("Play / pausa / stop / salta per ogni traccia: più tracce insieme").clicked() {
+                if ui.button("Track list").on_hover_text("Play / pause / stop / jump for each track: several tracks at once").clicked() {
                     self.show_tracks = !self.show_tracks;
                 }
-                if ui.button("Lista cue").on_hover_text("Note e sezioni della traccia (/)").clicked() {
+                if ui.button("Cue list").on_hover_text("Notes and sections of the track (/)").clicked() {
                     self.show_cues = !self.show_cues;
                 }
-                if ui.button("+ Nota").on_hover_text("Aggiunge una nota al cursore").clicked() {
+                if ui.button("+ Note").on_hover_text("Adds a note at the playhead").clicked() {
                     let b = self.beat;
                     let t = self.project.track_mut();
-                    t.cues.push(Cue { beat: b, note: "Nota".into(), section: false, at_end: 0 });
+                    t.cues.push(Cue { beat: b, note: "Note".into(), section: false, at_end: 0 });
                     t.sort_cues();
                     self.show_cues = true;
                 }
                 ui.separator();
-                ui.toggle_value(&mut self.tl.snap_layers, "Aggancio layer").on_hover_text("Mentre trascini, i bordi si agganciano agli altri layer, al cursore e alle cue");
-                if ui.button("🔍+").on_hover_text("Zoom avanti (Ctrl+rotella)").clicked() {
+                ui.toggle_value(&mut self.tl.snap_layers, "Snap layers").on_hover_text("While dragging, the edges snap to the other layers, the playhead and the cues");
+                if ui.button("🔍+").on_hover_text("Zoom in (Ctrl+wheel)").clicked() {
                     self.tl.zoom(1.4);
                 }
-                if ui.button("🔍−").on_hover_text("Zoom indietro").clicked() {
+                if ui.button("🔍−").on_hover_text("Zoom out").clicked() {
                     self.tl.zoom(1.0 / 1.4);
                 }
             });
@@ -870,28 +870,28 @@ impl App {
         ui.set_min_width(260.0);
         match ci.filter(|i| *i < self.project.track().cues.len()) {
             None => {
-                ui.label(egui::RichText::new(format!("Battuta {}", bar_beat(beat))).strong());
+                ui.label(egui::RichText::new(format!("Bar {}", bar_beat(beat))).strong());
                 ui.separator();
-                if ui.button("+ Nuova sezione qui").on_hover_text("Divide la traccia: la sezione va da qui alla prossima").clicked() {
+                if ui.button("+ New section here").on_hover_text("Splits the track: the section runs from here to the next one").clicked() {
                     let n = self.project.track().cues.iter().filter(|c| c.section).count() + 1;
                     let t = self.project.track_mut();
-                    t.cues.push(Cue { beat, note: format!("Sezione {n}"), section: true, at_end: 0 });
+                    t.cues.push(Cue { beat, note: format!("Section {n}"), section: true, at_end: 0 });
                     t.sort_cues();
                     ui.close_menu();
                 }
-                if ui.button("+ Nuova nota qui").clicked() {
+                if ui.button("+ New note here").clicked() {
                     let t = self.project.track_mut();
-                    t.cues.push(Cue { beat, note: "Nota".into(), section: false, at_end: 0 });
+                    t.cues.push(Cue { beat, note: "Note".into(), section: false, at_end: 0 });
                     t.sort_cues();
                     ui.close_menu();
                 }
                 ui.separator();
-                if ui.button("Suona questa sezione").clicked() {
+                if ui.button("Play this section").clicked() {
                     self.jump(self.project.track().section_at(beat).0);
                     self.cmd_play_section();
                     ui.close_menu();
                 }
-                if ui.button("Ripeti questa sezione").clicked() {
+                if ui.button("Repeat this section").clicked() {
                     self.jump(self.project.track().section_at(beat).0);
                     self.cmd_loop_section();
                     ui.close_menu();
@@ -899,9 +899,9 @@ impl App {
             }
             Some(i) => {
                 let is_section = self.project.track().cues[i].section;
-                ui.label(egui::RichText::new(if is_section { "Sezione" } else { "Nota" }).strong());
+                ui.label(egui::RichText::new(if is_section { "Section" } else { "Note" }).strong());
                 ui.horizontal(|ui| {
-                    ui.label("Nome:");
+                    ui.label("Name:");
                     let r = ui.text_edit_singleline(&mut self.tl.rename);
                     if r.changed() {
                         let n = self.tl.rename.clone();
@@ -910,7 +910,7 @@ impl App {
                 });
                 let mut b = self.project.track().cues[i].beat;
                 ui.horizontal(|ui| {
-                    ui.label("Posizione:");
+                    ui.label("Position:");
                     if ui.add(crate::fields::dv(&mut b).speed(0.25).range(0.0..=1.0e6).custom_formatter(|v, _| bar_beat(v))).changed() {
                         let t = self.project.track_mut();
                         t.cues[i].beat = b;
@@ -922,34 +922,34 @@ impl App {
                     }
                 });
                 if is_section {
-                    ui.label("A fine sezione:");
+                    ui.label("At the end of the section:");
                     ui.horizontal(|ui| {
                         let c = &mut self.project.track_mut().cues[i];
                         for (k, n) in SECTION_END.iter().enumerate() {
                             ui.selectable_value(&mut c.at_end, k as u8, *n).on_hover_text(match k {
-                                0 => "La riproduzione continua nella sezione successiva",
-                                1 => "La riproduzione si ferma all'ultimo fotogramma della sezione",
-                                _ => "La sezione ricomincia da capo",
+                                0 => "Playback carries on into the next section",
+                                1 => "Playback stops on the last frame of the section",
+                                _ => "The section starts again from the top",
                             });
                         }
                     });
                 }
                 ui.separator();
-                if ui.button(if is_section { "Trasforma in nota" } else { "Trasforma in sezione" }).clicked() {
+                if ui.button(if is_section { "Turn into a note" } else { "Turn into a section" }).clicked() {
                     let c = &mut self.project.track_mut().cues[i];
                     c.section = !c.section;
                     ui.close_menu();
                 }
-                if ui.button("Vai qui").clicked() {
+                if ui.button("Go here").clicked() {
                     self.jump(b);
                     ui.close_menu();
                 }
-                if is_section && ui.button("Ripeti questa sezione").clicked() {
+                if is_section && ui.button("Repeat this section").clicked() {
                     self.jump(b);
                     self.cmd_loop_section();
                     ui.close_menu();
                 }
-                if ui.button(egui::RichText::new("Elimina").color(Color32::from_rgb(240, 110, 100))).clicked() {
+                if ui.button(egui::RichText::new("Delete").color(Color32::from_rgb(240, 110, 100))).clicked() {
                     self.project.track_mut().cues.remove(i);
                     self.tl.ctx_ruler = None;
                     ui.close_menu();
@@ -966,20 +966,20 @@ impl App {
     fn new_layer_menu(&mut self, ui: &mut egui::Ui) {
         ui.set_min_width(220.0);
         let (beat, row) = self.tl.ctx_place.unwrap_or((self.beat, 0));
-        ui.label(egui::RichText::new(format!("Nuovo layer qui · {}", bar_beat(beat))).strong());
+        ui.label(egui::RichText::new(format!("New layer here · {}", bar_beat(beat))).strong());
         ui.separator();
         let pick = |filter: &str, exts: &[&str]| rfd::FileDialog::new().add_filter(filter, exts).pick_file();
         let mut file: Option<std::path::PathBuf> = None;
         let mut kind: Option<ModuleKind> = None;
-        if ui.button("🎬  Video da file…").clicked() {
+        if ui.button("🎬  Video from a file…").clicked() {
             file = pick("Video", crate::video::VIDEO_EXTS);
             ui.close_menu();
         }
-        if ui.button("🖼  Immagine da file…").clicked() {
-            file = pick("Immagini", crate::media::IMAGE_EXTS);
+        if ui.button("🖼  Picture from a file…").clicked() {
+            file = pick("Pictures", crate::media::IMAGE_EXTS);
             ui.close_menu();
         }
-        if ui.button("🔊  Audio da file…").clicked() {
+        if ui.button("🔊  Sound from a file…").clicked() {
             file = pick("Audio", crate::media::AUDIO_EXTS);
             if file.is_none() {
                 kind = Some(ModuleKind::Audio);
@@ -987,10 +987,10 @@ impl App {
             ui.close_menu();
         }
         let cam = crate::live::webcam();
-        let r = ui.add_enabled(cam.is_some(), egui::Button::new("📷  Webcam del portatile"));
+        let r = ui.add_enabled(cam.is_some(), egui::Button::new("📷  Laptop webcam"));
         let r = match &cam {
-            Some(c) => r.on_hover_text(format!("Ingresso live: {c}")),
-            None => r.on_disabled_hover_text("Nessuna webcam trovata (Ingresso live › Aggiorna per cercare di nuovo)"),
+            Some(c) => r.on_hover_text(format!("Live input: {c}")),
+            None => r.on_disabled_hover_text("No webcam found (Live input › Refresh to search again)"),
         };
         if r.clicked() {
             if let Some(c) = cam {
@@ -1002,17 +1002,17 @@ impl App {
         let devs = crate::live::devices(false);
         let mut live_dev: Option<String> = None;
         for ndi in [false, true] {
-            let title = if ndi { "📡  Ingresso NDI" } else { "📹  Ingresso live" };
+            let title = if ndi { "📡  NDI input" } else { "📹  Live input" };
             ui.menu_button(title, |ui| {
                 ui.set_min_width(240.0);
                 let list: Vec<&String> = devs.iter().filter(|d| d.starts_with(crate::live::NDI_PREFIX) == ndi).collect();
                 if list.is_empty() {
                     let msg = if crate::live::searching() {
-                        "ricerca…"
+                        "searching…"
                     } else if ndi {
-                        "Nessuna sorgente NDI in rete"
+                        "No NDI source on the network"
                     } else {
-                        "Nessuna scheda o telecamera trovata"
+                        "No capture card or camera found"
                     };
                     ui.label(egui::RichText::new(msg).small().weak());
                 }
@@ -1023,13 +1023,13 @@ impl App {
                     }
                 }
                 ui.separator();
-                let empty = if ndi { "Layer NDI vuoto (scegli dopo la sorgente)" } else { "Layer live vuoto (scegli dopo l'ingresso)" };
+                let empty = if ndi { "Empty NDI layer (choose the source later)" } else { "Empty live layer (choose the input later)" };
                 if ui.button(empty).clicked() {
                     kind = Some(if ndi { ModuleKind::NdiInput } else { ModuleKind::LiveInput });
                     ui.close_menu();
                 }
-                let tip = if ndi { "Cerca di nuovo le sorgenti NDI in rete" } else { "Cerca di nuovo schede di acquisizione e webcam" };
-                if ui.button("🔄  Aggiorna").on_hover_text(tip).clicked() {
+                let tip = if ndi { "Search for NDI sources on the network again" } else { "Search for capture cards and webcams again" };
+                if ui.button("🔄  Refresh").on_hover_text(tip).clicked() {
                     crate::live::devices(true);
                 }
             });
@@ -1046,7 +1046,7 @@ impl App {
                 continue;
             }
             let c = k.colour();
-            let label = if k == ModuleKind::Video { "Video (clip interna)".to_string() } else { k.label().to_string() };
+            let label = if k == ModuleKind::Video { "Video (built-in clip)".to_string() } else { k.label().to_string() };
             if ui.button(egui::RichText::new(format!("■  {label}")).color(Color32::from_rgb(c[0], c[1], c[2]))).clicked() {
                 kind = Some(k);
                 ui.close_menu();
@@ -1069,11 +1069,11 @@ impl App {
             return;
         };
         let multi = self.selected.len() > 1;
-        ui.label(egui::RichText::new(if multi { "Più layer - Opzioni".to_string() } else { format!("{} - Opzioni", l.name) }).strong());
+        ui.label(egui::RichText::new(if multi { "Several layers - Options".to_string() } else { format!("{} - Options", l.name) }).strong());
         ui.separator();
         if !multi {
             ui.horizontal(|ui| {
-                ui.label("Rinomina:");
+                ui.label("Rename:");
                 let r = ui.text_edit_singleline(&mut self.tl.rename);
                 if r.lost_focus() && !self.tl.rename.trim().is_empty() {
                     let n = self.tl.rename.trim().to_string();
@@ -1086,33 +1086,33 @@ impl App {
         let sel = self.selected.clone();
         let all = |app: &App, f: &dyn Fn(&Layer) -> bool| app.project.track().layers.iter().filter(|l| sel.contains(&l.id)).all(f);
         ui.horizontal(|ui| {
-            if ui.button("Sposta su").clicked() {
+            if ui.button("Move up").clicked() {
                 self.move_in_stack(id, MoveTo::Up);
             }
-            if ui.button("Sposta giù").clicked() {
+            if ui.button("Move down").clicked() {
                 self.move_in_stack(id, MoveTo::Down);
             }
-            if ui.button("In cima").clicked() {
+            if ui.button("To the top").clicked() {
                 self.move_in_stack(id, MoveTo::Top);
             }
-            if ui.button("In fondo").clicked() {
+            if ui.button("To the bottom").clicked() {
                 self.move_in_stack(id, MoveTo::Bottom);
             }
         });
         ui.horizontal(|ui| {
-            if ui.button("Dividi qui").clicked() {
+            if ui.button("Split here").clicked() {
                 self.split_selected();
                 ui.close_menu();
             }
-            if ui.button("Copia").clicked() {
+            if ui.button("Copy").clicked() {
                 self.copy_selected();
                 ui.close_menu();
             }
-            if ui.button("Duplica").clicked() {
+            if ui.button("Duplicate").clicked() {
                 self.duplicate_selected();
                 ui.close_menu();
             }
-            if ui.button("Elimina").clicked() {
+            if ui.button("Delete").clicked() {
                 self.delete_selected();
                 ui.close_menu();
             }
@@ -1130,26 +1130,26 @@ impl App {
                 }
             }
         };
-        if ui.button(if muted { "Un-mute" } else { "Mute" }).on_hover_text("Puoi anche tenere premuto M e cliccare sul layer").clicked() {
+        if ui.button(if muted { "Un-mute" } else { "Mute" }).on_hover_text("You can also hold M and click the layer").clicked() {
             apply(&|l| l.render = muted);
         }
-        if ui.button(if isolated { "De-isola" } else { "Isola" }).on_hover_text("Puoi anche tenere premuto I e cliccare sul layer").clicked() {
+        if ui.button(if isolated { "Un-solo" } else { "Solo" }).on_hover_text("You can also hold I and click the layer").clicked() {
             apply(&|l| l.isolated = !isolated);
         }
-        if ui.button(if disabled { "Abilita" } else { "Disabilita" }).on_hover_text("Puoi anche tenere premuto D e cliccare sul layer").clicked() {
+        if ui.button(if disabled { "Enable" } else { "Disable" }).on_hover_text("You can also hold D and click the layer").clicked() {
             apply(&|l| l.enabled = disabled);
         }
-        if ui.button(if locked { "Sblocca" } else { "Blocca" }).on_hover_text("I layer bloccati non si possono trascinare, ridimensionare o riordinare").clicked() {
+        if ui.button(if locked { "Unlock" } else { "Lock" }).on_hover_text("Locked layers can't be dragged, resized or reordered").clicked() {
             apply(&|l| l.locked = !locked);
         }
         if ui
-            .button(if anchored { "Sgancia" } else { "Ancora" })
-            .on_hover_text("I layer ancorati non si spostano nel tempo né si ridimensionano, ma i parametri restano modificabili")
+            .button(if anchored { "Unanchor" } else { "Anchor" })
+            .on_hover_text("Anchored layers don't move in time or resize, but their values can still be changed")
             .clicked()
         {
             apply(&|l| l.anchored = !anchored);
         }
-        if ui.button("Adatta al contenuto").on_hover_text("Allunga o accorcia il layer fino all'ultimo keyframe").clicked() {
+        if ui.button("Fit to content").on_hover_text("Lengthens or shortens the layer to its last keyframe").clicked() {
             apply(&|l| {
                 let last = l.key_times().last().copied().unwrap_or(0.0);
                 if last > MIN_LEN && !l.locked && !l.anchored {
@@ -1159,15 +1159,15 @@ impl App {
         }
         ui.separator();
         ui.horizontal(|ui| {
-            if ui.button("Vai all'inizio").clicked() {
+            if ui.button("Go to the start").clicked() {
                 self.jump(l.start);
                 ui.close_menu();
             }
-            if ui.button("Vai alla fine").clicked() {
+            if ui.button("Go to the end").clicked() {
                 self.jump(l.end());
                 ui.close_menu();
             }
-            if ui.button("Apri editor").clicked() {
+            if ui.button("Open editor").clicked() {
                 self.editors = vec![id];
                 ui.close_menu();
             }

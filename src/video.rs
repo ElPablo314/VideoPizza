@@ -1,4 +1,4 @@
-﻿//! Video files, played as streams at full resolution: a background thread per playing video
+//! Video files, played as streams at full resolution: a background thread per playing video
 //! runs the FFmpeg program (decoding on the NVIDIA card when it can) and keeps a few frames
 //! ready ahead of the playhead. Frames stay in the video's own colour format (NV12 for normal
 //! video, RGBA for formats with alpha or RGB such as HAP); the graphics card converts them.
@@ -230,7 +230,7 @@ fn decoders() -> &'static Mutex<HashMap<String, &'static str>> {
     D.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// How a video file was last decoded ("scheda video (NVDEC)" or "processore"; empty before).
+/// How a video file was last decoded ("graphics card (NVDEC)" or "processor"; empty before).
 pub fn decoder_for(file: &str) -> &'static str {
     decoders().lock().unwrap().get(file).copied().unwrap_or("")
 }
@@ -266,7 +266,7 @@ fn run_probe(ffprobe: &Path, file: &str) -> Result<Probe, String> {
         ])
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| format!("FFprobe non avviabile: {e}"))?;
+        .map_err(|e| format!("FFprobe can't start: {e}"))?;
     let text = String::from_utf8_lossy(&out.stdout);
     let (mut w, mut h, mut fps, mut duration) = (0u32, 0u32, 25.0f64, 0.0f64);
     let (mut pix, mut codec) = (String::new(), String::new());
@@ -290,7 +290,7 @@ fn run_probe(ffprobe: &Path, file: &str) -> Result<Probe, String> {
         }
     }
     if w == 0 || h == 0 {
-        return Err(format!("Non riesco a leggere il video Â«{}Â»", Path::new(file).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default()));
+        return Err(format!("Can't read the video “{}”", Path::new(file).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default()));
     }
     // RGB and alpha formats (HAP, ProRes 4444, PNG/QuickTime Animation...) stay RGBA; ordinary
     // video stays YUV and is converted by the graphics card
@@ -318,7 +318,7 @@ pub fn probe(file: &str) -> Result<Probe, String> {
     }
     let r = match tools() {
         Some((_, ffprobe)) => run_probe(&ffprobe, file),
-        None => Err("FFmpeg non trovato: installalo per usare i file video".into()),
+        None => Err("FFmpeg not found: install it to use video files".into()),
     };
     cache.lock().unwrap().insert(file.to_string(), r.clone());
     r
@@ -385,13 +385,13 @@ pub fn open(file: &str) -> Arc<VideoClip> {
     if p.hap && std::env::var("PALCO_HAP_FFMPEG").is_err() {
         if let Some(s) = crate::hap::open(Path::new(&file)) {
             nframes.store(s.offsets.len(), Ordering::Relaxed);
-            decoders().lock().unwrap().insert(file.clone(), "HAP diretto sulla scheda video");
+            decoders().lock().unwrap().insert(file.clone(), "HAP straight to the graphics card");
             std::thread::Builder::new().name("hap".into()).spawn(move || hap_loop(&file, s, &shared, &error)).ok();
             return clip;
         }
     }
     let Some((ffmpeg, _)) = tools() else {
-        *error.lock().unwrap() = Some("FFmpeg non trovato: installalo per usare i file video".into());
+        *error.lock().unwrap() = Some("FFmpeg not found: install it to use video files".into());
         return clip;
     };
     std::thread::Builder::new()
@@ -407,7 +407,7 @@ fn hap_loop(file: &str, s: crate::hap::Samples, shared: &(Mutex<State>, Condvar)
     let mut f = match std::fs::File::open(file) {
         Ok(f) => f,
         Err(e) => {
-            *error.lock().unwrap() = Some(format!("Non riesco ad aprire il video: {e}"));
+            *error.lock().unwrap() = Some(format!("Can't open the video: {e}"));
             return;
         }
     };
@@ -415,7 +415,7 @@ fn hap_loop(file: &str, s: crate::hap::Samples, shared: &(Mutex<State>, Condvar)
     let n = s.offsets.len();
     let len = s.tex.frame_bytes(s.w, s.h);
     let mut buf: Vec<u8> = vec![];
-    shared.0.lock().unwrap().hw = "HAP diretto sulla scheda video";
+    shared.0.lock().unwrap().hw = "HAP straight to the graphics card";
     let mut bad = 0u32;
     loop {
         let next = {
@@ -449,7 +449,7 @@ fn hap_loop(file: &str, s: crate::hap::Samples, shared: &(Mutex<State>, Condvar)
             None => {
                 bad += 1;
                 if bad > 30 {
-                    *error.lock().unwrap() = Some("Fotogrammi HAP non leggibili".into());
+                    *error.lock().unwrap() = Some("HAP frames can't be read".into());
                     break;
                 }
                 vec![0u8; len]
@@ -524,12 +524,12 @@ fn decode_loop(ffmpeg: &Path, file: &str, p: &Probe, shared: &(Mutex<State>, Con
             let to = if n > 0 { to.min(n - 1) } else { to };
             dec = Decoder::start(ffmpeg, file, p, to, hw);
             if dec.is_none() {
-                *error.lock().unwrap() = Some("FFmpeg non avviabile".into());
+                *error.lock().unwrap() = Some("FFmpeg can't start".into());
                 break;
             }
             pos = to;
             start_pos = to;
-            let how = if hw { "scheda video (NVDEC)" } else { "processore" };
+            let how = if hw { "graphics card (NVDEC)" } else { "processor" };
             shared.0.lock().unwrap().hw = how;
             decoders().lock().unwrap().insert(file.to_string(), how);
         }
@@ -554,7 +554,7 @@ fn decode_loop(ffmpeg: &Path, file: &str, p: &Probe, shared: &(Mutex<State>, Con
             continue;
         }
         if read == 0 && start_pos == 0 {
-            *error.lock().unwrap() = Some("Il video non contiene fotogrammi leggibili".into());
+            *error.lock().unwrap() = Some("The video has no readable frames".into());
             break;
         }
         if read > 0 {

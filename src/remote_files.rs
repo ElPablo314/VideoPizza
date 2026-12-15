@@ -17,7 +17,7 @@ fn places() -> Value {
     let home = std::env::var("USERPROFILE").map(PathBuf::from).ok();
     let mut v = vec![];
     if let Some(h) = &home {
-        for (name, sub) in [("Desktop", "Desktop"), ("Video", "Videos"), ("Download", "Downloads"), ("Immagini", "Pictures"), ("Musica", "Music"), ("Documenti", "Documents")] {
+        for (name, sub) in [("Desktop", "Desktop"), ("Videos", "Videos"), ("Downloads", "Downloads"), ("Pictures", "Pictures"), ("Music", "Music"), ("Documents", "Documents")] {
             let p = h.join(sub);
             if p.is_dir() {
                 v.push(json!({ "name": name, "path": p.to_string_lossy() }));
@@ -34,10 +34,10 @@ fn places() -> Value {
     let drives: Vec<Value> = (b'A'..=b'Z')
         .map(|c| format!("{}:\\", c as char))
         .filter(|d| Path::new(d).is_dir())
-        .map(|d| json!({ "name": format!("Disco {}", &d[..2]), "path": d }))
+        .map(|d| json!({ "name": format!("Drive {}", &d[..2]), "path": d }))
         .collect();
     v.extend(drives);
-    json!({ "places": v, "hint": "Passa uno di questi percorsi in folder per vedere cosa contiene" })
+    json!({ "places": v, "hint": "Pass one of these paths in folder to see what it holds" })
 }
 
 /// Names compared so that "clip2" comes before "clip10".
@@ -71,7 +71,7 @@ pub fn sort_natural(v: &mut [PathBuf]) {
     v.sort_by_key(|p| natural_key(&p.to_string_lossy()));
 }
 
-/// Which media kinds a request wants: "video", "immagine"/"image", "audio" (any, if not given).
+/// Which media kinds a request wants: "video", "image"/"picture", "audio" (Italian words too) (any, if not given).
 fn kinds_wanted(a: &Value) -> Vec<MediaKind> {
     let words: Vec<String> = match a.get("kinds") {
         Some(Value::String(s)) => s.split([',', ' ']).filter(|w| !w.is_empty()).map(|w| w.to_lowercase()).collect(),
@@ -82,8 +82,8 @@ fn kinds_wanted(a: &Value) -> Vec<MediaKind> {
     for w in words {
         let k = match w.as_str() {
             "video" | "videos" | "filmati" => MediaKind::Video,
-            "immagine" | "immagini" | "image" | "images" | "foto" => MediaKind::Image,
-            "audio" | "musica" | "suoni" | "sound" => MediaKind::Audio,
+            "immagine" | "immagini" | "image" | "images" | "picture" | "pictures" | "photo" | "photos" | "foto" => MediaKind::Image,
+            "audio" | "musica" | "suoni" | "sound" | "sounds" | "music" => MediaKind::Audio,
             _ => continue,
         };
         if !out.contains(&k) {
@@ -146,7 +146,7 @@ pub fn list(a: &Value) -> Result<Value, String> {
     }
     let dir = Path::new(folder);
     if !dir.is_dir() {
-        return Err(format!("cartella non trovata: {folder}"));
+        return Err(format!("folder not found: {folder}"));
     }
     let recursive = a.get("recursive").and_then(|r| r.as_bool()).unwrap_or(false);
     let filter = a.get("filter").and_then(|f| f.as_str()).unwrap_or("");
@@ -174,7 +174,7 @@ pub fn list(a: &Value) -> Result<Value, String> {
             let mb = std::fs::metadata(p).map(|m| m.len() as f64 / 1_048_576.0).unwrap_or(0.0);
             let mut r = json!({ "path": s, "name": p.file_name().map(|n| n.to_string_lossy().to_string()), "kind": k, "size_mb": (mb * 10.0).round() / 10.0 });
             // a duration costs a look into the file: only for the first files
-            if durations && i < 100 && k != "immagine" {
+            if durations && i < 100 && k != "picture" {
                 if let Some(d) = crate::media::duration(&s) {
                     r["seconds"] = json!((d * 100.0).round() / 100.0);
                 }
@@ -184,7 +184,7 @@ pub fn list(a: &Value) -> Result<Value, String> {
         .collect();
     let mut out = json!({ "folder": dir.to_string_lossy(), "folders": folders, "files": rows, "count": files.len() });
     if cut {
-        out["truncated"] = json!(format!("solo i primi {MAX_LIST} file: usa filter o una cartella più precisa"));
+        out["truncated"] = json!(format!("only the first {MAX_LIST} files: use filter or a narrower folder"));
     }
     Ok(out)
 }
@@ -206,24 +206,24 @@ pub fn gather(a: &Value) -> Result<Vec<PathBuf>, String> {
     if let Some(folder) = a.get("folder").and_then(|f| f.as_str()).filter(|f| !f.trim().is_empty()) {
         let dir = Path::new(folder);
         if !dir.is_dir() {
-            return Err(format!("cartella non trovata: {folder}"));
+            return Err(format!("folder not found: {folder}"));
         }
         let recursive = a.get("recursive").and_then(|r| r.as_bool()).unwrap_or(false);
         let filter = a.get("filter").and_then(|f| f.as_str()).unwrap_or("");
         let (files, _) = media_in(dir, recursive, filter, &kinds_wanted(a), MAX_LOAD + 1);
         if files.is_empty() {
-            return Err(format!("nessun file video, immagine o audio in {folder}"));
+            return Err(format!("no video, picture or sound file in {folder}"));
         }
         out.extend(files);
     }
     if !missing.is_empty() {
-        return Err(format!("file non trovati: {}", missing.join(", ")));
+        return Err(format!("files not found: {}", missing.join(", ")));
     }
     if out.is_empty() {
-        return Err("indica files (percorsi completi) o folder".into());
+        return Err("give files (full paths) or folder".into());
     }
     if out.len() > MAX_LOAD {
-        return Err(format!("troppi file ({}): al massimo {MAX_LOAD} per volta; usa filter o una cartella più precisa", out.len()));
+        return Err(format!("too many files ({}): at most {MAX_LOAD} at a time; use filter or a narrower folder", out.len()));
     }
     Ok(out)
 }
@@ -291,7 +291,7 @@ mod tests {
         let t = TempMedia::new("gather");
         let got = gather(&json!({ "folder": t.0.to_string_lossy(), "kinds": "video" })).unwrap();
         assert_eq!(got.len(), 2);
-        assert!(gather(&json!({ "files": [t.0.join("non-c-e.mp4").to_string_lossy()] })).unwrap_err().contains("non trovati"));
+        assert!(gather(&json!({ "files": [t.0.join("non-c-e.mp4").to_string_lossy()] })).unwrap_err().contains("not found"));
         assert!(gather(&json!({ "folder": t.0.join("manca").to_string_lossy() })).is_err());
         assert!(gather(&json!({})).is_err());
     }

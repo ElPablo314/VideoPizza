@@ -1,5 +1,5 @@
-# CI: a ogni modifica su main e a ogni pull request compila VideoPizza e fa girare tutti i test.
-name: Prove
+# CI: on every change to main and every pull request, build VideoPizza and run all the tests.
+name: Tests
 
 on:
   push:
@@ -11,28 +11,28 @@ permissions:
   contents: read
 
 concurrency:
-  group: prove-${{ github.ref }}
+  group: tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  compila-e-prova:
-    name: Compila e prova (Windows)
+  build-and-test:
+    name: Build and test (Windows)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
-      # compilatore GNU (gcc e windres per l'icona), come per la build di sviluppo
+      # GNU compiler (gcc, and windres for the icon), as for the development build
       - uses: msys2/setup-msys2@v2
         id: msys2
         with:
           msystem: UCRT64
           update: false
           install: mingw-w64-ucrt-x86_64-gcc
-      - name: MinGW nel PATH
+      - name: MinGW on the PATH
         shell: pwsh
         run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
 
-      - name: Rust (toolchain GNU)
+      - name: Rust (GNU toolchain)
         shell: pwsh
         run: |
           rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
@@ -41,7 +41,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Compila
+      - name: Build
         run: cargo build --release --locked
 
       - name: Test

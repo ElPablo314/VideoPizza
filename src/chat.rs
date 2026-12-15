@@ -1,4 +1,4 @@
-//! "Chat con Claude": a window inside VideoPizza that talks to Claude Code. Each message runs
+//! "Chat with Claude": a window inside VideoPizza that talks to Claude Code. Each message runs
 //! Claude Code in the background (`claude -p`, no window), connected only to VideoPizza's own
 //! MCP server (videopizza-mcp.exe) and with no other tools, so it can drive the show, browse
 //! the computer's folders and load media files (list_files, add_files), but can't change or
@@ -71,19 +71,19 @@ fn short(v: &Value, n: usize) -> String {
     }
 }
 
-const GUIDE: &str = "Sei l'assistente dentro VideoPizza, un media server per spettacoli video dal vivo: \
-palco 3D con schermi LED, superfici di proiezione e proiettori; tracce con layer su una timeline a battiti; \
-uscite virtuali con regioni (mappatura) mandate ai display o in NDI. Chi ti scrive non programma: rispondi in \
-italiano, breve e semplice, senza gergo tecnico, in testo semplice (niente markdown, titoli o tabelle; \
-al massimo **grassetto** per i nomi). Agisci su VideoPizza solo con gli strumenti mcp__videopizza__* \
-(non hai altri strumenti). Prima di cambiare qualcosa leggi lo stato che ti serve (videopizza_status, list_screens, \
-list_layers...). Dopo modifiche visive puoi fare uno screenshot per controllare. Se una richiesta è ambigua scegli \
-la soluzione più ragionevole e dì cosa hai fatto. Ogni modifica si può annullare con undo. \
-Puoi vedere i file del computer con list_files (senza cartella: Desktop, Video, Download... e i dischi; poi le \
-sottocartelle e i file video, immagine e audio, anche cercando per nome con recursive e filter) e caricarli con \
-add_files (più file o una cartella intera, un layer per file; layout sequence per metterli uno dopo l'altro) o \
-add_layer (un file). Se ti dicono solo il nome di una cartella (es. \"la cartella Concerto sul desktop\") cercala \
-tu con list_files invece di chiedere il percorso.";
+const GUIDE: &str = "You are the assistant inside VideoPizza, a media server for live video shows: \
+a 3D stage with LED screens, projection surfaces and projectors; tracks with layers on a beat-based timeline; \
+virtual outputs made of regions (mapping) sent to displays or over NDI. The person writing to you doesn't code: \
+answer in the language they write in, short and simple, without technical jargon, in plain text (no markdown, \
+headings or tables; at most **bold** for names). Act on VideoPizza only with the mcp__videopizza__* tools \
+(you have no other tools). Before changing something, read the state you need (videopizza_status, list_screens, \
+list_layers...). After visual changes you can take a screenshot to check. If a request is ambiguous, choose \
+the most reasonable solution and say what you did. Every change can be undone with undo. \
+You can see the computer's files with list_files (with no folder: Desktop, Videos, Downloads... and the drives; then \
+the subfolders and the video, picture and sound files, also searching by name with recursive and filter) and load \
+them with add_files (several files or a whole folder, one layer per file; layout sequence puts them one after \
+another) or add_layer (one file). If you're only told a folder's name (e.g. \"the Concert folder on the desktop\") \
+look for it yourself with list_files instead of asking for the path.";
 
 impl Chat {
     pub fn push(&self, who: Who, text: impl Into<String>) {
@@ -102,7 +102,7 @@ impl Chat {
                 let _ = c.kill();
             }
             s.busy = false;
-            s.msgs.push(Msg { who: Who::Error, text: "Fermato.".into() });
+            s.msgs.push(Msg { who: Who::Error, text: "Stopped.".into() });
         }
     }
 
@@ -122,7 +122,7 @@ impl Chat {
         }
         self.push(Who::You, text.clone());
         let Some(claude) = find_claude() else {
-            self.push(Who::Error, "Claude Code non è installato su questo computer. Installalo da claude.com/code, fai l'accesso una volta da un terminale (comando: claude), poi riprova.");
+            self.push(Who::Error, "Claude Code isn't installed on this computer. Install it from claude.com/code, sign in once from a terminal (command: claude), then try again.");
             return;
         };
         let dir = match std::env::var_os("APPDATA") {
@@ -132,19 +132,19 @@ impl Chat {
         let _ = std::fs::create_dir_all(&dir);
         let mcp_exe = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("videopizza-mcp.exe"))).filter(|p| p.is_file());
         let Some(mcp_exe) = mcp_exe else {
-            self.push(Who::Error, "Manca videopizza-mcp.exe accanto a VideoPizza.exe: rimettilo nella stessa cartella.");
+            self.push(Who::Error, "videopizza-mcp.exe is missing beside VideoPizza.exe: put it back in the same folder.");
             return;
         };
         let cfg = dir.join("mcp.json");
-        let guide = dir.join("guida.txt");
+        let guide = dir.join("guide.txt");
         let mut g = GUIDE.to_string();
         if show_mode {
-            g.push_str(" ADESSO VideoPizza è in Show mode: puoi solo leggere (stato, elenchi, screenshot); ogni modifica viene rifiutata, quindi spiega che per cambiare qualcosa bisogna uscire dallo Show mode.");
+            g.push_str(" RIGHT NOW VideoPizza is in Show mode: you can only read (status, lists, screenshots); every change is refused, so explain that to change something Show mode must be turned off.");
         }
         let ok = std::fs::write(&cfg, json!({ "mcpServers": { "videopizza": { "command": mcp_exe.to_string_lossy(), "args": [] } } }).to_string()).is_ok()
             && std::fs::write(&guide, g).is_ok();
         if !ok {
-            self.push(Who::Error, "Non riesco a preparare i file della chat nella cartella dei dati.");
+            self.push(Who::Error, "Can't prepare the chat files in the data folder.");
             return;
         }
         let session = self.shared.lock().ok().and_then(|s| s.session.clone());
@@ -173,7 +173,7 @@ impl Chat {
         let mut child = match cmd.spawn() {
             Ok(c) => c,
             Err(e) => {
-                self.push(Who::Error, format!("Claude Code non parte: {e}"));
+                self.push(Who::Error, format!("Claude Code doesn't start: {e}"));
                 return;
             }
         };
@@ -207,7 +207,7 @@ impl Chat {
                 let add = |who: Who, t: String| {
                     if let Some(l) = &log {
                         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(l) {
-                            let _ = writeln!(f, "{}: {t}", match who { Who::You => "TU", Who::Claude => "CLAUDE", Who::Tool => "STRUMENTO", Who::Error => "ERRORE" });
+                            let _ = writeln!(f, "{}: {t}", match who { Who::You => "YOU", Who::Claude => "CLAUDE", Who::Tool => "TOOL", Who::Error => "ERROR" });
                         }
                     }
                     if let Ok(mut s) = shared.lock() {
@@ -227,7 +227,7 @@ impl Chat {
                             Some("system") if v.get("subtype").and_then(|s| s.as_str()) == Some("init") => {
                                 let vp = v.get("mcp_servers").and_then(|m| m.as_array()).and_then(|a| a.iter().find(|s| s["name"] == "videopizza")).and_then(|s| s["status"].as_str()).unwrap_or("");
                                 if vp != "connected" && !vp.is_empty() {
-                                    add(Who::Error, format!("Collegamento a VideoPizza non riuscito ({vp})."));
+                                    add(Who::Error, format!("Couldn't connect to VideoPizza ({vp})."));
                                 }
                             }
                             Some("assistant") => {
@@ -256,7 +256,7 @@ impl Chat {
                                             Value::Array(a) => a.iter().filter_map(|x| x["text"].as_str()).collect::<Vec<_>>().join(" "),
                                             x => x.to_string(),
                                         };
-                                        add(Who::Tool, format!("  ↳ rifiutato: {}", t.chars().take(160).collect::<String>()));
+                                        add(Who::Tool, format!("  ↳ refused: {}", t.chars().take(160).collect::<String>()));
                                     }
                                 }
                             }
@@ -270,7 +270,7 @@ impl Chat {
                                             s.msgs.pop();
                                         }
                                     }
-                                    let hint = if t.to_lowercase().contains("limit") { "  (limite di utilizzo di Claude raggiunto: riprova dopo l'orario indicato)" } else { "" };
+                                    let hint = if t.to_lowercase().contains("limit") { "  (Claude usage limit reached: try again after the time shown)" } else { "" };
                                     add(Who::Error, format!("{t}{hint}"));
                                 }
                             }
@@ -282,7 +282,7 @@ impl Chat {
                 let code = child.and_then(|mut c| c.wait().ok()).map(|s| s.code());
                 if let Some(l) = &log {
                     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(l) {
-                        let _ = writeln!(f, "FINE: codice {code:?}, risultato {got_result}\nSTDERR: {}", errs.lock().map(|e| e.clone()).unwrap_or_default());
+                        let _ = writeln!(f, "END: code {code:?}, result {got_result}\nSTDERR: {}", errs.lock().map(|e| e.clone()).unwrap_or_default());
                     }
                 }
                 if let Ok(mut s) = shared.lock() {
@@ -290,14 +290,14 @@ impl Chat {
                     if s.busy && !got_result {
                         let e = errs.lock().map(|e| e.trim().to_string()).unwrap_or_default();
                         let hint = if e.to_lowercase().contains("login") || e.to_lowercase().contains("auth") {
-                            " Apri un terminale, scrivi claude e fai l'accesso, poi riprova."
+                            " Open a terminal, type claude and sign in, then try again."
                         } else {
                             ""
                         };
                         let tail: String = e.chars().rev().take(400).collect::<Vec<_>>().into_iter().rev().collect();
                         s.msgs.push(Msg {
                             who: Who::Error,
-                            text: if tail.is_empty() { format!("Claude Code si è chiuso senza rispondere ({code:?}).{hint}") } else { format!("Claude Code: {tail}{hint}") },
+                            text: if tail.is_empty() { format!("Claude Code closed without answering ({code:?}).{hint}") } else { format!("Claude Code: {tail}{hint}") },
                         });
                     }
                     s.busy = false;
@@ -325,7 +325,7 @@ fn rich(text: &str, ui: &egui::Ui) -> egui::text::LayoutJob {
 }
 
 impl App {
-    /// Aiuto › Chat con Claude: a movable, lockable window.
+    /// Help › Chat with Claude: a movable, lockable window.
     pub fn chat_window(&mut self, ctx: &egui::Context) {
         if !self.chat.open {
             return;
@@ -333,7 +333,7 @@ impl App {
         let wid = egui::Id::new("chat_window");
         let free = ctx.available_rect();
         let mut open = true;
-        let w = egui::Window::new(RichText::new("Chat con Claude").strong().size(12.0))
+        let w = egui::Window::new(RichText::new("Chat with Claude").strong().size(12.0))
             .id(wid)
             .open(&mut open)
             .default_pos(egui::pos2(free.left() + 12.0, free.top() + 60.0))
@@ -359,8 +359,8 @@ impl App {
                 .max_height(msgs_h)
                 .show(ui, |ui| {
                     if msgs.is_empty() {
-                        ui.label(RichText::new("Scrivi cosa vuoi fare in VideoPizza: Claude lo fa per te usando i comandi del programma. Esempi:").weak());
-                        for ex in ["Crea uno schermo LED a destra del LED centrale", "Metti il layer Chevron solo sugli schermi laterali", "Crea un'uscita virtuale con tutti gli schermi LED", "Aggiungi una sezione «Finale» alla battuta 13"] {
+                        ui.label(RichText::new("Write what you want to do in VideoPizza: Claude does it for you with the program's commands. Examples:").weak());
+                        for ex in ["Make an LED screen to the right of the centre LED", "Put the Chevron layer on the side screens only", "Make a virtual output with all the LED screens", "Add a “Finale” section at bar 13"] {
                             if ui.small_button(ex).clicked() {
                                 send = Some(ex.to_string());
                             }
@@ -389,13 +389,13 @@ impl App {
                     if busy {
                         ui.horizontal(|ui| {
                             ui.spinner();
-                            ui.label(RichText::new("Claude sta lavorando…").weak());
+                            ui.label(RichText::new("Claude is working…").weak());
                         });
                     }
                 });
             ui.separator();
             if show_mode {
-                ui.label(RichText::new("Show mode: Claude può solo leggere, non cambiare.").small().color(Color32::from_rgb(255, 170, 70)));
+                ui.label(RichText::new("Show mode: Claude can only read, not change.").small().color(Color32::from_rgb(255, 170, 70)));
             }
             // a long message scrolls inside its box instead of making the window taller
             let te = egui::ScrollArea::vertical()
@@ -406,23 +406,23 @@ impl App {
                 .show(ui, |ui| {
                     ui.add_enabled(
                         !busy,
-                        egui::TextEdit::multiline(&mut self.chat.input).hint_text("Scrivi a Claude…  (Invio per mandare, Maiusc+Invio per andare a capo)").desired_rows(2).desired_width(f32::INFINITY),
+                        egui::TextEdit::multiline(&mut self.chat.input).hint_text("Write to Claude…  (Enter to send, Shift+Enter for a new line)").desired_rows(2).desired_width(f32::INFINITY),
                     )
                 })
                 .inner;
             let enter = te.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift);
             ui.horizontal(|ui| {
                 if busy {
-                    if ui.button("■ Ferma").clicked() {
+                    if ui.button("■ Stop").clicked() {
                         self.chat.stop();
                     }
-                } else if ui.add_enabled(!self.chat.input.trim().is_empty(), egui::Button::new("Invia")).clicked() || enter {
+                } else if ui.add_enabled(!self.chat.input.trim().is_empty(), egui::Button::new("Send")).clicked() || enter {
                     send = Some(std::mem::take(&mut self.chat.input));
                 }
-                if ui.button("Nuova chat").on_hover_text("Ricomincia da capo: Claude dimentica la conversazione").clicked() {
+                if ui.button("New chat").on_hover_text("Start over: Claude forgets the conversation").clicked() {
                     self.chat.reset();
                 }
-                ui.label(RichText::new("usa il tuo Claude Code").small().weak());
+                ui.label(RichText::new("uses your Claude Code").small().weak());
             });
         }) {
             self.panels.track(ctx, wid, r.response.rect);

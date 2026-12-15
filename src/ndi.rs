@@ -87,20 +87,20 @@ fn runtime_paths() -> Vec<std::path::PathBuf> {
 
 #[cfg(windows)]
 fn load() -> Result<Lib, String> {
-    let path = runtime_paths().into_iter().find(|p| p.is_file()).ok_or_else(|| "Runtime NDI non trovato: installa NDI Tools o NDI Runtime".to_string())?;
+    let path = runtime_paths().into_iter().find(|p| p.is_file()).ok_or_else(|| "NDI runtime not found: install NDI Tools or the NDI Runtime".to_string())?;
     let mut w: Vec<u16> = path.to_string_lossy().encode_utf16().collect();
     w.push(0);
     unsafe {
         let h = sys::LoadLibraryExW(w.as_ptr(), std::ptr::null_mut(), 0x0000_0008);
         if h.is_null() {
-            return Err(format!("Impossibile caricare {}", path.display()));
+            return Err(format!("Can't load {}", path.display()));
         }
         let sym = |n: &str| -> Result<*mut std::ffi::c_void, String> {
             let mut c = n.as_bytes().to_vec();
             c.push(0);
             let p = sys::GetProcAddress(h, c.as_ptr());
             if p.is_null() {
-                Err(format!("Il runtime NDI non ha la funzione {n}"))
+                Err(format!("The NDI runtime has no function {n}"))
             } else {
                 Ok(p)
             }
@@ -114,7 +114,7 @@ fn load() -> Result<Lib, String> {
             connections: std::mem::transmute::<*mut std::ffi::c_void, FnConnections>(sym("NDIlib_send_get_no_connections")?),
         };
         if !init() {
-            return Err("Il runtime NDI non si avvia su questo processore".into());
+            return Err("The NDI runtime doesn't start on this processor".into());
         }
         Ok(lib)
     }
@@ -122,7 +122,7 @@ fn load() -> Result<Lib, String> {
 
 #[cfg(not(windows))]
 fn load() -> Result<Lib, String> {
-    Err("Uscita NDI disponibile solo su Windows in questa versione".into())
+    Err("NDI output is only available on Windows in this version".into())
 }
 
 fn lib() -> Result<&'static Lib, String> {
@@ -155,7 +155,7 @@ impl NdiOut {
             let desc = SendCreate { p_ndi_name: cname.as_ptr() as *const u8, p_groups: std::ptr::null(), clock_video: false, clock_audio: false };
             let inst = unsafe { (lib.send_create)(&desc) };
             if inst.is_null() {
-                *e2.lock().unwrap() = Some("NDI non è riuscito a creare la sorgente".into());
+                *e2.lock().unwrap() = Some("NDI couldn't create the source".into());
                 return;
             }
             let mut last_poll = Instant::now() - Duration::from_secs(5);
@@ -239,7 +239,7 @@ pub fn find_sources(wait_ms: u32) -> Result<Vec<String>, String> {
         };
         let (a, b, c, d) = (get("NDIlib_find_create_v2"), get("NDIlib_find_wait_for_sources"), get("NDIlib_find_get_current_sources"), get("NDIlib_find_destroy"));
         if a.is_null() || b.is_null() || c.is_null() || d.is_null() {
-            return Err("Il runtime NDI non ha le funzioni di ricerca".into());
+            return Err("The NDI runtime has no search functions".into());
         }
         let create: unsafe extern "C" fn(*const FindCreate) -> *mut std::ffi::c_void = std::mem::transmute(a);
         let wait: unsafe extern "C" fn(*mut std::ffi::c_void, u32) -> bool = std::mem::transmute(b);
@@ -248,7 +248,7 @@ pub fn find_sources(wait_ms: u32) -> Result<Vec<String>, String> {
         let desc = FindCreate { show_local_sources: true, p_groups: std::ptr::null(), p_extra_ips: std::ptr::null() };
         let f = create(&desc);
         if f.is_null() {
-            return Err("Ricerca NDI non avviata".into());
+            return Err("NDI search didn't start".into());
         }
         let start = Instant::now();
         while start.elapsed() < Duration::from_millis(wait_ms as u64) {
@@ -270,7 +270,7 @@ pub fn find_sources(wait_ms: u32) -> Result<Vec<String>, String> {
 
 #[cfg(not(windows))]
 pub fn find_sources(_wait_ms: u32) -> Result<Vec<String>, String> {
-    Err("NDI non disponibile".into())
+    Err("NDI not available".into())
 }
 
 #[repr(C)]
@@ -303,7 +303,7 @@ pub fn receive(name: &str, stop: Arc<AtomicBool>, mut on_frame: impl FnMut(InFra
         };
         let (a, b, c, d) = (get("NDIlib_recv_create_v3"), get("NDIlib_recv_capture_v2"), get("NDIlib_recv_free_video_v2"), get("NDIlib_recv_destroy"));
         if a.is_null() || b.is_null() || c.is_null() || d.is_null() {
-            return Err("Il runtime NDI non ha le funzioni di ricezione".into());
+            return Err("The NDI runtime has no receive functions".into());
         }
         let create: unsafe extern "C" fn(*const RecvCreate) -> *mut std::ffi::c_void = std::mem::transmute(a);
         let capture: unsafe extern "C" fn(*mut std::ffi::c_void, *mut VideoFrameV2, *mut std::ffi::c_void, *mut std::ffi::c_void, u32) -> i32 = std::mem::transmute(b);
@@ -321,7 +321,7 @@ pub fn receive(name: &str, stop: Arc<AtomicBool>, mut on_frame: impl FnMut(InFra
         };
         let r = create(&desc);
         if r.is_null() {
-            return Err(format!("NDI: non riesco a ricevere «{name}»"));
+            return Err(format!("NDI: can't receive “{name}”"));
         }
         while !stop.load(Ordering::Relaxed) {
             let mut vf: VideoFrameV2 = std::mem::zeroed();
@@ -348,5 +348,5 @@ pub fn receive(name: &str, stop: Arc<AtomicBool>, mut on_frame: impl FnMut(InFra
 
 #[cfg(not(windows))]
 pub fn receive(_name: &str, _stop: Arc<AtomicBool>, _on_frame: impl FnMut(InFrame) -> bool) -> Result<(), String> {
-    Err("NDI non disponibile".into())
+    Err("NDI not available".into())
 }

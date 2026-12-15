@@ -54,7 +54,7 @@ fn main() -> eframe::Result<()> {
             let out = &args[i + 1];
             if out.to_lowercase().ends_with(".ico") {
                 if let Err(e) = std::fs::write(out, icon::pizza_ico()) {
-                    eprintln!("icona non salvata: {e}");
+                    eprintln!("icon not saved: {e}");
                 }
             } else if let Some(img) = image::RgbaImage::from_raw(256, 256, icon::pizza_rgba(256)) {
                 let _ = img.save(out);

@@ -1,7 +1,7 @@
-# Prints guide\guida.html to "Guida VideoPizza.pdf" with Edge (headless) and counts its pages.
+# Prints guide\guide.html to "VideoPizza Guide.pdf" with Edge (headless) and counts its pages.
 $ErrorActionPreference = 'Stop'
-$html = Join-Path $PSScriptRoot 'guida.html'
-$pdf = Join-Path $PSScriptRoot 'Guida VideoPizza.pdf'
+$html = Join-Path $PSScriptRoot 'guide.html'
+$pdf = Join-Path $PSScriptRoot 'VideoPizza Guide.pdf'
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 $prof = Join-Path $env:TEMP 'vp-guide-edge'
 $url = 'file:///' + ($html -replace '\\', '/')
@@ -9,4 +9,4 @@ $p = Start-Process -FilePath $edge -ArgumentList '--headless=new', '--disable-gp
 $bytes = [IO.File]::ReadAllBytes($pdf)
 $txt = [Text.Encoding]::ASCII.GetString($bytes)
 $pages = ([regex]::Matches($txt, '/Type\s*/Page[^s]')).Count
-"PDF: {0:N0} byte, {1} pagine" -f $bytes.Length, $pages
+"PDF: {0:N0} bytes, {1} pages" -f $bytes.Length, $pages

@@ -16,7 +16,7 @@ impl MediaKind {
     pub fn label(self) -> &'static str {
         match self {
             MediaKind::Video => "video",
-            MediaKind::Image => "immagine",
+            MediaKind::Image => "picture",
             MediaKind::Audio => "audio",
         }
     }

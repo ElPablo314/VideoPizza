@@ -33,7 +33,7 @@ function Call($name, $a) {
     $txt = [string]$r.result.content[0].text
     $txt = $txt -replace "\s+", " "
     if ($txt.Length -gt 330) { $txt = $txt.Substring(0, 330) + "..." }
-    $err = if ($r.result.isError) { "ERRORE" } else { "ok" }
+    $err = if ($r.result.isError) { "ERROR" } else { "ok" }
     "== $name [$err]: $txt"
 }
 $mcp.StandardInput.WriteLine('{"jsonrpc":"2.0","id":0,"method":"tools/list"}'); $mcp.StandardInput.Flush()
@@ -44,13 +44,13 @@ Call "add_screen" @{ name = "LED test"; offset = @(8, 2, 0); rotation = @(0, -30
 Call "update_screen" @{ screen = "LED test"; kind = "projection"; master_fade = 0.5 }
 Call "update_screen" @{ screen = "LED test"; colore = 1 }
 Call "update_screen" @{ screen = "LED test"; kind = "led"; master_fade = 1 }
-Call "set_layer_screens" @{ layer = "Video barre"; screens = @("LED test") }
-Call "get_layer" @{ layer = "Video barre" }
-Call "set_layer_screens" @{ layer = "Video barre"; add = "LED centrale" }
+Call "set_layer_screens" @{ layer = "Bars video"; screens = @("LED test") }
+Call "get_layer" @{ layer = "Bars video" }
+Call "set_layer_screens" @{ layer = "Bars video"; add = "Centre LED" }
 Call "set_layer_screens" @{ layer = "Chevron"; screens = "all" }
 Call "add_projector" @{ name = "Proj test"; offset = @(8, 6, 6); render_mode = "Beam" }
 Call "list_projectors" @{}
-Call "add_virtual_output" @{ name = "Uscita test"; screens = @("LED test", "LED centrale") }
+Call "add_virtual_output" @{ name = "Uscita test"; screens = @("LED test", "Centre LED") }
 Call "get_virtual_output" @{ virtual_output = "Uscita test" }
 Call "update_region" @{ virtual_output = "Uscita test"; region = 0; rotation = 1; opacity = 0.8 }
 Call "add_region" @{ virtual_output = "Uscita test"; projector = "Proj test" }

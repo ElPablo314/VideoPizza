@@ -31,7 +31,7 @@ function Call($name, $a) {
     $r = $mcp.StandardOutput.ReadLine() | ConvertFrom-Json
     $txt = ([string]$r.result.content[0].text) -replace "\s+", " "
     if ($txt.Length -gt 600) { $txt = $txt.Substring(0, 600) + "..." }
-    $err = if ($r.result.isError) { "ERRORE" } else { "ok" }
+    $err = if ($r.result.isError) { "ERROR" } else { "ok" }
     "== $name [$err]: $txt"
 }
 $mcp.StandardInput.WriteLine('{"jsonrpc":"2.0","id":0,"method":"tools/list"}'); $mcp.StandardInput.Flush()
@@ -40,7 +40,7 @@ $tl = $mcp.StandardOutput.ReadLine() | ConvertFrom-Json
 Call "list_files" @{}
 Call "list_files" @{ folder = "$media"; with_duration = $true }
 Call "list_files" @{ folder = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path; recursive = $true; filter = "prova"; kinds = "video" }
-Call "list_files" @{ folder = "C:\cartella-che-non-esiste" }
+Call "list_files" @{ folder = "C:\folder-that-does-not-exist" }
 Call "add_files" @{ folder = "$media"; layout = "sequence"; row = 0; start_beat = 0 }
 Call "add_files" @{ files = @("C:\non-esiste.mp4") }
 Call "list_layers" @{}

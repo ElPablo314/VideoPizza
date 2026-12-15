@@ -516,9 +516,9 @@ impl Gpu {
     /// Set up the shaders; an error means the card can't run them (the processor is used then).
     pub fn new(gl: Arc<glow::Context>) -> Result<Gpu, String> {
         unsafe {
-            let layer = compile(&gl, VERT, LAYER_FRAG).map_err(|e| format!("shader dei layer: {e}"))?;
-            let proj = compile(&gl, VERT, PROJ_FRAG).map_err(|e| format!("shader dei proiettori: {e}"))?;
-            let yuv = compile(&gl, VERT, YUV_FRAG).map_err(|e| format!("shader dei video: {e}"))?;
+            let layer = compile(&gl, VERT, LAYER_FRAG).map_err(|e| format!("layer shader: {e}"))?;
+            let proj = compile(&gl, VERT, PROJ_FRAG).map_err(|e| format!("projector shader: {e}"))?;
+            let yuv = compile(&gl, VERT, YUV_FRAG).map_err(|e| format!("video shader: {e}"))?;
             let vao = gl.create_vertex_array()?;
             let blank = new_tex(&gl, 1, 1, false, false);
             // the VideoPizza logo for the test pattern
@@ -792,7 +792,7 @@ impl Gpu {
     fn bind_src(&mut self, src: &Src, key: String) -> (i32, i32, f32, f32, glow::Texture) {
         match src {
             Src::Clip(name, t) => {
-                let ci = CLIPS.iter().position(|c| c == name).unwrap_or(0) as i32;
+                let ci = CLIPS.iter().position(|c| *c == crate::render::clip_name(name)).unwrap_or(0) as i32;
                 (0, ci, *t, 0.0, self.blank)
             }
             Src::Img(img) => {

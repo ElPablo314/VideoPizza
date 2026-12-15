@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum OutTab {
-    /// "Gestione uscite": real displays of the graphics card and NDI.
+    /// "Output management": real displays of the graphics card and NDI.
     Displays,
     /// "Mapping": the screens canvas (input) and the virtual outputs (output) together.
     Mapping,
@@ -212,7 +212,7 @@ impl App {
         for p in &self.project.stage.projectors {
             v.push(Screen {
                 id: p.source_key(),
-                name: format!("Proiettore · {}", p.name),
+                name: format!("Projector · {}", p.name),
                 offset: p.offset,
                 rotation: p.rotation,
                 size: [1.0, 1.0],
@@ -271,7 +271,7 @@ impl App {
         self.project.outputs.last_mut().unwrap()
     }
 
-    /// The "Uscite video" tab next to Vista 3D: screen previews, real displays + NDI, and the
+    /// The "Feed" view next to the 3D view: screen previews, real displays + NDI, and the
     /// virtual-output mapping, each on its own sub-tab.
     pub fn outputs_page(&mut self, ui: &mut egui::Ui, full: Rect) {
         // sub-tabs at the top of the Feed view (Stage / Feed are on the menu line)
@@ -301,13 +301,13 @@ impl App {
         ui.allocate_new_ui(egui::UiBuilder::new().max_rect(tabs).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
             ui.selectable_value(&mut self.map.tab, OutTab::Mapping, RichText::new("Mapping").strong().size(15.0));
             ui.add_space(8.0);
-            if ui.selectable_value(&mut self.map.tab, OutTab::Displays, RichText::new("Gestione uscite").strong().size(15.0)).clicked() {
+            if ui.selectable_value(&mut self.map.tab, OutTab::Displays, RichText::new("Output management").strong().size(15.0)).clicked() {
                 self.refresh_displays();
             }
         });
         let info = Rect::from_min_max(Pos2::new(tabs.right() + 10.0, bar.top()), bar.max);
         ui.allocate_new_ui(egui::UiBuilder::new().max_rect(info).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
-            let txt = format!("{} display · {} attive · {} NDI", self.displays.len(), n_on, n_ndi);
+            let txt = format!("{} displays · {} on · {} NDI", self.displays.len(), n_on, n_ndi);
             let live = n_on > 0 || n_ndi > 0;
             ui.label(RichText::new(txt).small().color(if live { Color32::from_rgb(255, 120, 90) } else { Color32::from_gray(140) }));
         });
@@ -323,12 +323,12 @@ impl App {
             .small(),
         );
         ui.horizontal(|ui| {
-            if ui.button("Aggiorna elenco").clicked() {
+            if ui.button("Refresh list").clicked() {
                 self.refresh_displays();
             }
-            ui.toggle_value(&mut self.identify, "Identifica le uscite");
+            ui.toggle_value(&mut self.identify, "Identify the outputs");
             ui.separator();
-            ui.label("Qualità anteprime");
+            ui.label("Preview quality");
             egui::ComboBox::from_id_salt("preview_q")
                 .selected_text(PREVIEW_QUALITY[self.preview_q.min(PREVIEW_QUALITY.len() - 1)].0)
                 .width(190.0)
@@ -338,14 +338,14 @@ impl App {
                     }
                 })
                 .response
-                .on_hover_text("Nitidezza dello Stage e delle anteprime. Le uscite attive usano la loro qualità (Piena = risoluzione dello schermo)");
-            if !self.active_outputs.is_empty() && ui.button("Spegni tutte").clicked() {
+                .on_hover_text("Sharpness of the Stage and of the previews. Active outputs use their own quality (Full = the screen's resolution)");
+            if !self.active_outputs.is_empty() && ui.button("Turn all off").clicked() {
                 self.active_outputs.clear();
             }
         });
         ui.separator();
-        ui.label(RichText::new("Uscite NDI (in rete)").strong());
-        ui.label(RichText::new("Ogni uscita virtuale può anche andare in rete come sorgente NDI (si riceve con NDI Studio Monitor, vMix, OBS, Resolume…).").small().weak());
+        ui.label(RichText::new("NDI outputs (network)").strong());
+        ui.label(RichText::new("Every virtual output can also go on the network as an NDI source (received with NDI Studio Monitor, vMix, OBS, Resolume…).").small().weak());
         for fi in 0..self.project.feeds.len() {
             ui.horizontal(|ui| {
                 let f = &self.project.feeds[fi];
@@ -354,23 +354,23 @@ impl App {
             });
         }
         ui.separator();
-        ui.label(RichText::new("Display della scheda video").strong());
+        ui.label(RichText::new("Graphics card displays").strong());
         if self.displays.is_empty() {
-            ui.label(RichText::new("Nessun display trovato.").weak());
+            ui.label(RichText::new("No display found.").weak());
             return;
         }
         let feeds: Vec<(u32, String, [u32; 2])> = self.project.feeds.iter().map(|f| (f.id, f.name.clone(), f.resolution)).collect();
         let displays = self.displays.clone();
         let mut edit_feed = None;
         egui::Grid::new("outputs").num_columns(7).striped(true).spacing([10.0, 6.0]).show(ui, |ui| {
-            for h in ["Display", "Scheda video", "Uscita virtuale", "", "Adatta", "Qualità", ""] {
+            for h in ["Display", "Graphics card", "Virtual output", "", "Fit", "Quality", ""] {
                 ui.label(RichText::new(h).strong());
             }
             ui.end_row();
             for d in &displays {
                 let mut title = format!("{}  {}×{}", d.short_name(), d.width(), d.height());
                 if d.primary {
-                    title.push_str("  (principale)");
+                    title.push_str("  (main)");
                 }
                 ui.vertical(|ui| {
                     ui.set_min_width(190.0);
@@ -384,14 +384,14 @@ impl App {
 
                 let m = self.mapping_mut(&d.device).clone();
                 let mut feed = m.feed;
-                let current = feeds.iter().find(|f| f.0 == feed).map(|f| format!("{}  {}×{}", f.1, f.2[0], f.2[1])).unwrap_or_else(|| "(nessuna)".into());
+                let current = feeds.iter().find(|f| f.0 == feed).map(|f| format!("{}  {}×{}", f.1, f.2[0], f.2[1])).unwrap_or_else(|| "(none)".into());
                 egui::ComboBox::from_id_salt(("outfeed", &d.device)).selected_text(current).width(230.0).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut feed, 0, "(nessuna)");
+                    ui.selectable_value(&mut feed, 0, "(none)");
                     for (id, name, res) in &feeds {
                         ui.selectable_value(&mut feed, *id, format!("{name}  {}×{}", res[0], res[1]));
                     }
                 });
-                if ui.small_button("Mappa…").on_hover_text("Modifica questa uscita virtuale").clicked() && feed != 0 {
+                if ui.small_button("Map…").on_hover_text("Edit this virtual output").clicked() && feed != 0 {
                     edit_feed = Some(feed);
                 }
                 let mut fit = m.fit.min(2);
@@ -413,15 +413,15 @@ impl App {
                     mm.quality = q;
                 }
                 let active = self.active_outputs.contains(&d.device);
-                let label = if active { RichText::new("● Attiva").color(Color32::from_rgb(255, 90, 70)) } else { RichText::new("Attiva") };
+                let label = if active { RichText::new("● On").color(Color32::from_rgb(255, 90, 70)) } else { RichText::new("Turn on") };
                 let r = ui.add(egui::Button::new(label).selected(active));
-                let r = if d.primary { r.on_hover_text("È il display di questa finestra: l'uscita la coprirà (Esc per tornare)") } else { r };
+                let r = if d.primary { r.on_hover_text("It's the display of this window: the output will cover it (Esc to go back)") } else { r };
                 if r.clicked() {
                     if active {
                         self.active_outputs.retain(|x| x != &d.device);
                     } else {
                         self.active_outputs.push(d.device.clone());
-                        self.status = format!("Uscita attiva su {}", d.short_name());
+                        self.status = format!("Output on {}", d.short_name());
                     }
                 }
                 ui.end_row();
@@ -433,12 +433,12 @@ impl App {
             self.map.tab = OutTab::Mapping;
         }
         ui.add_space(6.0);
-        ui.label(RichText::new("«Pixel 1:1» mette ogni pixel dell'uscita virtuale su un pixel del display, partendo dall'angolo in alto a sinistra (utile per i processori LED).").small().weak());
+        ui.label(RichText::new("“Pixel 1:1” puts each pixel of the virtual output on one pixel of the display, starting from the top-left corner (useful for LED processors).").small().weak());
     }
 
     fn mapping_tab(&mut self, ui: &mut egui::Ui) {
         if self.project.feeds.is_empty() {
-            ui.label("Nessuna uscita.");
+            ui.label("No outputs.");
         }
         if !self.project.feeds.iter().any(|f| f.id == self.map.feed) {
             self.map.feed = self.project.feeds.first().map(|f| f.id).unwrap_or(0);
@@ -446,7 +446,7 @@ impl App {
         }
         // ---- virtual output bar
         ui.horizontal(|ui| {
-            ui.label("Uscita");
+            ui.label("Output");
             let cur = self.project.feeds.iter().find(|f| f.id == self.map.feed).map(|f| f.name.clone()).unwrap_or_default();
             let mut sel = self.map.feed;
             egui::ComboBox::from_id_salt("feedsel").selected_text(cur).width(220.0).show_ui(ui, |ui| {
@@ -458,20 +458,20 @@ impl App {
                 self.map.feed = sel;
                 self.map.region = None;
             }
-            if ui.button("+ Nuova uscita").clicked() {
+            if ui.button("+ New output").clicked() {
                 let id = self.project.new_feed_id();
-                self.project.feeds.push(Feed::new(id, &format!("Uscita {id}"), [1920, 1080], vec![]));
+                self.project.feeds.push(Feed::new(id, &format!("Output {id}"), [1920, 1080], vec![]));
                 self.map.feed = id;
                 self.map.region = None;
             }
-            if self.map.feed != 0 && ui.button("Duplica").clicked() {
+            if self.map.feed != 0 && ui.button("Duplicate").clicked() {
                 if let Some(f) = self.project.feeds.iter().find(|f| f.id == self.map.feed).cloned() {
                     let id = self.project.new_feed_id();
-                    self.project.feeds.push(Feed { id, name: format!("{} copia", f.name), ndi: false, ..f });
+                    self.project.feeds.push(Feed { id, name: format!("{} copy", f.name), ndi: false, ..f });
                     self.map.feed = id;
                 }
             }
-            if self.map.feed != 0 && ui.button("Elimina").clicked() {
+            if self.map.feed != 0 && ui.button("Delete").clicked() {
                 let id = self.map.feed;
                 self.project.feeds.retain(|f| f.id != id);
                 for o in self.project.outputs.iter_mut() {
@@ -489,13 +489,13 @@ impl App {
 
         ui.horizontal(|ui| {
             let f = &mut self.project.feeds[fi];
-            ui.label("Nome");
+            ui.label("Name");
             ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(200.0));
-            ui.label("Risoluzione");
+            ui.label("Resolution");
             ui.add(crate::fields::dv(&mut f.resolution[0]).range(16..=16384).speed(4.0));
             ui.label("×");
             ui.add(crate::fields::dv(&mut f.resolution[1]).range(16..=16384).speed(4.0));
-            ui.menu_button("Formati…", |ui| {
+            ui.menu_button("Formats…", |ui| {
                 for (n, r) in RESOLUTIONS {
                     if ui.button(*n).clicked() {
                         f.resolution = *r;
@@ -504,8 +504,8 @@ impl App {
                 }
             });
             ui.separator();
-            ui.checkbox(&mut self.map.snap, "Aggancia ai bordi");
-            if ui.button("Disposizione automatica").on_hover_text("Mette tutti gli schermi del palco, a pixel 1:1, uno accanto all'altro").clicked() {
+            ui.checkbox(&mut self.map.snap, "Snap to edges");
+            if ui.button("Arrange automatically").on_hover_text("Puts all the stage's screens, pixel 1:1, side by side").clicked() {
                 let f = &mut self.project.feeds[fi];
                 f.regions.clear();
                 let (mut x, mut y, mut row_h) = (0.0f32, 0.0f32, 0.0f32);
@@ -524,9 +524,9 @@ impl App {
             }
         });
 
-        // ---- region chips (NDI is set in "Gestione uscite")
+        // ---- region chips (NDI is set in "Output management")
         ui.horizontal_wrapped(|ui| {
-            ui.label("Regioni:");
+            ui.label("Regions:");
             let regions = self.project.feeds[fi].regions.clone();
             for (i, r) in regions.iter().enumerate() {
                 let name = screens.iter().find(|s| s.id == r.source).map(|s| s.name.clone()).unwrap_or_else(|| "?".into());
@@ -535,8 +535,8 @@ impl App {
                     self.map.region = Some(i);
                 }
             }
-            ui.menu_button("+ Regione", |ui| {
-                ui.label(RichText::new("Prendi da quale schermo del palco?").small());
+            ui.menu_button("+ Region", |ui| {
+                ui.label(RichText::new("Take it from which stage screen?").small());
                 for s in &screens {
                     if ui.button(format!("{}  {}×{}", s.name, s.resolution[0], s.resolution[1])).clicked() {
                         let f = &mut self.project.feeds[fi];
@@ -563,18 +563,18 @@ impl App {
         let w_out = (avail.x - w_in - 16.0).max(280.0);
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new("Schermi · ingresso: trascina i riquadri colorati per scegliere la parte presa").strong());
+                ui.label(RichText::new("Screens · input: drag the coloured boxes to choose the part taken").strong());
                 let (rect, _) = ui.allocate_exact_size(Vec2::new(w_in, h - 20.0), Sense::hover());
                 self.outputs_view(ui, rect);
             });
             ui.vertical(|ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Uscita ·").strong());
+                    ui.label(RichText::new("Output ·").strong());
                     for (m, n, tip) in [
-                        (EditMode::Place, "Posiziona", "Sposta e scala la regione"),
-                        (EditMode::Keystone, "Keystone", "Trascina i 4 angoli per correggere la prospettiva"),
-                        (EditMode::Warp, "Warp", "Trascina i punti della griglia per deformare"),
-                        (EditMode::Points, "Point correction", "Clic per aggiungere un punto, trascinalo per spingere quella zona; tasto destro per toglierlo"),
+                        (EditMode::Place, "Place", "Move and scale the region"),
+                        (EditMode::Keystone, "Keystone", "Drag the 4 corners to correct the perspective"),
+                        (EditMode::Warp, "Warp", "Drag the grid points to warp"),
+                        (EditMode::Points, "Point correction", "Click to add a point, drag it to push that area; right-click to remove it"),
                     ] {
                         if ui.selectable_value(&mut self.map.edit, m, n).on_hover_text(tip).clicked() {
                             if let Some(ri) = self.map.region {
@@ -609,7 +609,7 @@ impl App {
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, Color32::from_rgb(20, 21, 25));
         let Some(ri) = self.map.region else {
-            painter.text(rect.center(), egui::Align2::CENTER_CENTER, "Seleziona una regione", egui::FontId::proportional(14.0), Color32::GRAY);
+            painter.text(rect.center(), egui::Align2::CENTER_CENTER, "Select a region", egui::FontId::proportional(14.0), Color32::GRAY);
             return;
         };
         let region = self.project.feeds[fi].regions[ri].clone();
@@ -641,7 +641,7 @@ impl App {
         painter.text(
             area.left_bottom() + Vec2::new(0.0, 4.0),
             egui::Align2::LEFT_TOP,
-            format!("{}  {}×{}  ·  preso: {:.0},{:.0}  {:.0}×{:.0}", s.name, res[0], res[1], px[0], px[1], px[2], px[3]),
+            format!("{}  {}×{}  ·  taken: {:.0},{:.0}  {:.0}×{:.0}", s.name, res[0], res[1], px[0], px[1], px[2], px[3]),
             egui::FontId::proportional(11.0),
             Color32::from_gray(170),
         );
@@ -791,7 +791,7 @@ impl App {
         painter.text(
             rect.right_bottom() + Vec2::new(-8.0, -6.0),
             egui::Align2::RIGHT_BOTTOM,
-            format!("{:.0}%  ·  rotella: zoom · destro/centrale: muovi · doppio clic sul vuoto: adatta", self.map.out_zoom * 100.0),
+            format!("{:.0}%  ·  wheel: zoom · right/middle button: move · double-click empty space: fit", self.map.out_zoom * 100.0),
             egui::FontId::proportional(11.0),
             Color32::from_gray(120),
         );
@@ -978,7 +978,7 @@ impl App {
 
     fn region_fields(&mut self, ui: &mut egui::Ui, fi: usize, screens: &[Screen]) {
         let Some(ri) = self.map.region else {
-            ui.label(RichText::new("Clicca una regione nell'uscita (o aggiungine una) per modificarla. Trascina per spostare, gli angoli per scalare; frecce per spostare di 1 pixel.").weak());
+            ui.label(RichText::new("Click a region in the output (or add one) to change it. Drag to move, the corners to scale; arrow keys move by 1 pixel.").weak());
             return;
         };
         let fres = self.project.feeds[fi].resolution;
@@ -990,14 +990,14 @@ impl App {
             let res = [s.resolution[0] as f32, s.resolution[1] as f32];
             ui.spacing_mut().item_spacing = Vec2::new(5.0, 3.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(format!("Regione {}", ri + 1)).strong());
+                ui.label(RichText::new(format!("Region {}", ri + 1)).strong());
                 egui::ComboBox::from_id_salt("regsrc").selected_text(s.name.clone()).width(130.0).show_ui(ui, |ui| {
                     for sc in screens {
                         ui.selectable_value(&mut r.source, sc.id, sc.name.clone());
                     }
                 });
                 ui.separator();
-                ui.label("Ingresso");
+                ui.label("Input");
                 let mut ip = [r.input[0] * res[0], r.input[1] * res[1], r.input[2] * res[0], r.input[3] * res[1]];
                 let before = ip;
                 ui.add(crate::fields::dv(&mut ip[0]).prefix("x ").speed(1.0).max_decimals(0));
@@ -1007,11 +1007,11 @@ impl App {
                 if ip != before {
                     r.input = [ip[0] / res[0], ip[1] / res[1], ip[2] / res[0], ip[3] / res[1]];
                 }
-                if ui.small_button("Intero").on_hover_text("Prende tutto lo schermo").clicked() {
+                if ui.small_button("Whole").on_hover_text("Takes the whole screen").clicked() {
                     r.input = [0.0, 0.0, 1.0, 1.0];
                 }
                 ui.separator();
-                ui.label("Uscita");
+                ui.label("Output");
                 ui.add(crate::fields::dv(&mut r.output[0]).prefix("x ").speed(1.0).max_decimals(0));
                 ui.add(crate::fields::dv(&mut r.output[1]).prefix("y ").speed(1.0).max_decimals(0));
                 ui.add(crate::fields::dv(&mut r.output[2]).prefix("l ").speed(1.0).range(1.0..=100000.0).max_decimals(0));
@@ -1019,14 +1019,14 @@ impl App {
                 let in_w = r.input[2] * res[0];
                 let in_h = r.input[3] * res[1];
                 let odd = r.rotation % 2 == 1;
-                if ui.small_button("1:1").on_hover_text("Pixel 1:1: stessa dimensione in pixel della parte presa").clicked() {
+                if ui.small_button("1:1").on_hover_text("Pixel 1:1: the same size in pixels as the part taken").clicked() {
                     r.output[2] = if odd { in_h } else { in_w };
                     r.output[3] = if odd { in_w } else { in_h };
                 }
-                if ui.small_button("Riempi").on_hover_text("Riempie tutta l'uscita").clicked() {
+                if ui.small_button("Fill").on_hover_text("Fills the whole output").clicked() {
                     r.output = [0.0, 0.0, fres[0] as f32, fres[1] as f32];
                 }
-                if ui.small_button("Prop.").on_hover_text("Proporzioni: corregge l'altezza per non deformare l'immagine").clicked() {
+                if ui.small_button("Prop.").on_hover_text("Proportions: corrects the height so the picture isn't stretched").clicked() {
                     let asp = if odd { in_h / in_w.max(1.0) } else { in_w / in_h.max(1.0) };
                     r.output[3] = (r.output[2] / asp.max(1e-3)).round();
                 }
@@ -1036,24 +1036,24 @@ impl App {
                         ui.selectable_value(&mut r.rotation, k, format!("{}°", k as u32 * 90));
                     }
                 });
-                ui.toggle_value(&mut r.flip_h, "↔").on_hover_text("Specchia");
-                ui.toggle_value(&mut r.flip_v, "↕").on_hover_text("Capovolgi");
-                ui.add(crate::fields::slider(&mut r.opacity, 0.0..=1.0).max_decimals(2).text("opacità"));
+                ui.toggle_value(&mut r.flip_h, "↔").on_hover_text("Mirror");
+                ui.toggle_value(&mut r.flip_v, "↕").on_hover_text("Flip");
+                ui.add(crate::fields::slider(&mut r.opacity, 0.0..=1.0).max_decimals(2).text("opacity"));
             });
             // ---- geometric corrections, then duplicate / delete, on one row
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Deformazione").strong()).on_hover_text(
-                    "Le deformazioni si vedono sull'uscita, sui display e in NDI. Keystone: angoli · Warp: punti della griglia · Point correction: clic per aggiungere, trascina, tasto destro per togliere",
+                ui.label(RichText::new("Warping").strong()).on_hover_text(
+                    "Warping shows on the output, the displays and NDI. Keystone: corners · Warp: grid points · Point correction: click to add, drag, right-click to remove",
                 );
                 let d = &mut r.deform;
-                if ui.toggle_value(&mut d.keystone, "Keystone").on_hover_text("Correzione prospettica dei 4 angoli").changed() && d.keystone {
+                if ui.toggle_value(&mut d.keystone, "Keystone").on_hover_text("Perspective correction of the 4 corners").changed() && d.keystone {
                     self.map.edit = EditMode::Keystone;
                 }
-                if ui.small_button("azzera").clicked() {
+                if ui.small_button("reset").clicked() {
                     d.corners = [[0.0, 0.0]; 4];
                 }
                 ui.separator();
-                if ui.toggle_value(&mut d.warp, "Warp").on_hover_text("Griglia di punti per deformare la superficie").changed() && d.warp {
+                if ui.toggle_value(&mut d.warp, "Warp").on_hover_text("A grid of points to warp the surface").changed() && d.warp {
                     if d.grid.is_empty() {
                         d.set_grid(4, 4);
                     }
@@ -1061,35 +1061,35 @@ impl App {
                 }
                 let (mut c, mut rw) = (d.cols.max(2), d.rows.max(2));
                 ui.add(crate::fields::dv(&mut c).range(2..=12).prefix("col "));
-                ui.add(crate::fields::dv(&mut rw).range(2..=12).prefix("righe "));
+                ui.add(crate::fields::dv(&mut rw).range(2..=12).prefix("rows "));
                 if (c, rw) != (d.cols, d.rows) && d.warp {
                     d.set_grid(c, rw);
                 }
-                if ui.small_button("azzera").clicked() {
+                if ui.small_button("reset").clicked() {
                     for g in d.grid.iter_mut() {
                         *g = [0.0, 0.0];
                     }
                 }
                 ui.separator();
-                if ui.toggle_value(&mut d.points_on, "Point correction").on_hover_text("Spinte locali attorno a singoli punti").changed() && d.points_on {
+                if ui.toggle_value(&mut d.points_on, "Point correction").on_hover_text("Local pushes around single points").changed() && d.points_on {
                     self.map.edit = EditMode::Points;
                 }
-                ui.label(format!("{} punti", d.points.len()));
+                ui.label(format!("{} points", d.points.len()));
                 if let Some(k) = self.map.point {
                     if let Some(pt) = d.points.get_mut(k) {
-                        ui.label(format!("punto {}:", k + 1));
-                        ui.add(crate::fields::slider(&mut pt.radius, 0.02..=1.0).text("raggio"));
+                        ui.label(format!("point {}:", k + 1));
+                        ui.add(crate::fields::slider(&mut pt.radius, 0.02..=1.0).text("radius"));
                         ui.add(crate::fields::dv(&mut pt.offset[0]).prefix("dx ").speed(0.5));
                         ui.add(crate::fields::dv(&mut pt.offset[1]).prefix("dy ").speed(0.5));
                     }
                 }
-                if ui.small_button("togli tutti").clicked() {
+                if ui.small_button("remove all").clicked() {
                     d.points.clear();
                     self.map.point = None;
                 }
                 ui.separator();
-                dup = ui.small_button("Duplica regione").clicked();
-                delete = ui.small_button("Elimina regione").clicked();
+                dup = ui.small_button("Duplicate region").clicked();
+                delete = ui.small_button("Delete region").clicked();
             });
         }
         if dup {
@@ -1127,7 +1127,7 @@ impl App {
             let pos = Pos2::new(d.rect[0] as f32 / ppp, d.rect[1] as f32 / ppp);
             let size = Vec2::new(d.width() as f32 / ppp, d.height() as f32 / ppp);
             let builder = egui::ViewportBuilder::default()
-                .with_title(format!("Uscita {}", d.short_name()))
+                .with_title(format!("Output {}", d.short_name()))
                 .with_position(pos)
                 .with_inner_size(size)
                 .with_decorations(false)
@@ -1179,7 +1179,7 @@ impl App {
                 }
                 if let Some(r) = info.outer_rect {
                     report = format!(
-                        "fullscreen={fullscreen} copre_tutto={covers} finestra_px=({:.0},{:.0})-({:.0},{:.0}) display_px={:?} scala={vp}",
+                        "fullscreen={fullscreen} covers_all={covers} window_px=({:.0},{:.0})-({:.0},{:.0}) display_px={:?} scale={vp}",
                         r.min.x * vp,
                         r.min.y * vp,
                         r.max.x * vp,
@@ -1208,7 +1208,7 @@ impl App {
         }
         if !close.is_empty() {
             self.active_outputs.retain(|d| !close.contains(d));
-            self.status = "Uscita spenta".into();
+            self.status = "Output off".into();
         }
     }
 }
@@ -1320,7 +1320,7 @@ impl App {
                 Ok(o) => {
                     self.ndi.insert(*id, o);
                     self.ndi_error = None;
-                    self.status = format!("NDI attivo: «{name}»");
+                    self.status = format!("NDI on: “{name}”");
                 }
                 Err(e) => {
                     self.ndi_error = Some(e.clone());
@@ -1357,21 +1357,21 @@ impl App {
         let id = self.project.feeds[fi].id;
         let running = self.ndi.get(&id).map(|o| o.connections());
         let f = &mut self.project.feeds[fi];
-        ui.checkbox(&mut f.ndi, RichText::new("Uscita NDI").strong()).on_hover_text("Manda questa uscita in rete come sorgente NDI");
+        ui.checkbox(&mut f.ndi, RichText::new("NDI output").strong()).on_hover_text("Sends this output on the network as an NDI source");
         egui::ComboBox::from_id_salt(("ndifps", id)).selected_text(format!("{} fps", f.ndi_fps)).width(70.0).show_ui(ui, |ui| {
             for v in NDI_FPS {
                 ui.selectable_value(&mut f.ndi_fps, *v, format!("{v} fps"));
             }
         });
-        ui.checkbox(&mut f.ndi_half, "½ risoluzione");
+        ui.checkbox(&mut f.ndi_half, "½ resolution");
         if f.ndi {
             match running {
                 Some(n) => {
-                    let txt = format!("«{}» · {} {}", f.ndi_name(), n, if n == 1 { "ricevitore" } else { "ricevitori" });
+                    let txt = format!("“{}” · {} {}", f.ndi_name(), n, if n == 1 { "receiver" } else { "receivers" });
                     ui.label(RichText::new(txt).color(if n > 0 { Color32::from_rgb(120, 220, 120) } else { Color32::from_rgb(220, 200, 120) }));
                 }
                 None => {
-                    let e = self.ndi_error.clone().unwrap_or_else(|| "in avvio…".into());
+                    let e = self.ndi_error.clone().unwrap_or_else(|| "starting…".into());
                     ui.label(RichText::new(e).color(Color32::from_rgb(240, 120, 100)));
                 }
             }
@@ -1392,7 +1392,7 @@ fn draw_output(ui: &mut egui::Ui, full: Rect, d: &DisplayInfo, feed: Option<&Fee
         paint_feed(&painter, area, f, srcs);
     }
     if identify || feed.is_none() {
-        let what = feed.map(|f| format!("{} {}×{}", f.name, f.resolution[0], f.resolution[1])).unwrap_or_else(|| "nessuna uscita virtuale".into());
+        let what = feed.map(|f| format!("{} {}×{}", f.name, f.resolution[0], f.resolution[1])).unwrap_or_else(|| "no virtual output".into());
         painter.rect_stroke(full.shrink(6.0), 0.0, Stroke::new(8.0_f32, Color32::from_rgb(255, 150, 30)), egui::StrokeKind::Inside);
         painter.text(
             full.center(),

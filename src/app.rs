@@ -173,7 +173,7 @@ impl App {
         // opens with one LED screen, 50 people and a test pattern (the test switches use the example show)
         let mut project = if std::env::vars().any(|(k, _)| k.starts_with("PALCO_")) { Project::demo() } else { Project::blank() };
         let mut path = None;
-        let mut status = String::from("Pronto");
+        let mut status = String::from("Ready");
         if let Some(p) = open {
             match load(&p) {
                 Ok(pr) => {
@@ -288,7 +288,7 @@ impl App {
         if let Ok(path) = std::env::var("PALCO_STRESS") {
             // load test: N full-screen video layers of one file, outputs on, fps measured
             let n: usize = std::env::var("PALCO_STRESS_LAYERS").ok().and_then(|v| v.parse().ok()).unwrap_or(4);
-            if let Some(base) = app.project.track().layers.iter().find(|l| l.name == "Video barre").cloned() {
+            if let Some(base) = app.project.track().layers.iter().find(|l| l.name == "Bars video").cloned() {
                 for l in app.project.track_mut().layers.iter_mut() {
                     l.enabled = false;
                 }
@@ -392,10 +392,10 @@ impl App {
                 let leds: Vec<u32> = app.project.stage.screens.iter().filter(|s| !s.is_projection() && s.size[1] > 2.0).map(|s| s.id).collect();
                 if std::env::var("PALCO_SPREAD").is_ok() {
                     for l in app.project.track_mut().layers.iter_mut() {
-                        l.enabled = l.name == "Video barre";
+                        l.enabled = l.name == "Bars video";
                     }
                 }
-                if let Some(l) = app.project.track_mut().layers.iter_mut().find(|l| l.name == "Video barre") {
+                if let Some(l) = app.project.track_mut().layers.iter_mut().find(|l| l.name == "Bars video") {
                     l.params.insert("video".into(), crate::fields::FieldValue::S(v));
                     l.params.insert("blendMode".into(), crate::fields::FieldValue::I(0));
                     l.keys.clear();
@@ -427,7 +427,7 @@ impl App {
                 _ => {}
             }
             app.playing = true;
-            if let Some(l) = app.project.track().layers.iter().find(|l| l.name == "Video barre") {
+            if let Some(l) = app.project.track().layers.iter().find(|l| l.name == "Bars video") {
                 app.selected = vec![l.id];
                 if std::env::var("PALCO_VIEW").is_err() {
                     app.editors = vec![l.id];
@@ -527,7 +527,7 @@ impl App {
         if let Some(prev) = self.history.pop() {
             self.future.push(std::mem::replace(&mut self.project, prev));
             self.stable = self.project.clone();
-            self.status = "Annullato".into();
+            self.status = "Undone".into();
         }
     }
 
@@ -535,7 +535,7 @@ impl App {
         if let Some(next) = self.future.pop() {
             self.history.push(std::mem::replace(&mut self.project, next));
             self.stable = self.project.clone();
-            self.status = "Ripetuto".into();
+            self.status = "Redone".into();
         }
     }
 
@@ -544,7 +544,7 @@ impl App {
     pub(crate) fn save(&mut self, as_new: bool) {
         let path = if as_new || self.path.is_none() {
             rfd::FileDialog::new()
-                .add_filter("Spettacolo VideoPizza", &["videopizza"])
+                .add_filter("VideoPizza show", &["videopizza"])
                 .set_file_name(format!("{}.videopizza", self.project.name))
                 .save_file()
         } else {
@@ -554,22 +554,22 @@ impl App {
             match serde_json::to_string_pretty(&self.project) {
                 Ok(s) => match std::fs::write(&p, s) {
                     Ok(_) => {
-                        self.status = format!("Salvato: {}", p.display());
+                        self.status = format!("Saved: {}", p.display());
                         self.path = Some(p);
                     }
-                    Err(e) => self.status = format!("Errore nel salvataggio: {e}"),
+                    Err(e) => self.status = format!("Could not save: {e}"),
                 },
-                Err(e) => self.status = format!("Errore: {e}"),
+                Err(e) => self.status = format!("Error: {e}"),
             }
         }
     }
 
     fn open(&mut self) {
-        if let Some(p) = rfd::FileDialog::new().add_filter("Spettacolo VideoPizza", &["videopizza", "palco", "json"]).pick_file() {
+        if let Some(p) = rfd::FileDialog::new().add_filter("VideoPizza show", &["videopizza", "palco", "json"]).pick_file() {
             match load(&p) {
                 Ok(pr) => {
                     self.set_project(pr);
-                    self.status = format!("Aperto: {}", p.display());
+                    self.status = format!("Opened: {}", p.display());
                     self.path = Some(p);
                 }
                 Err(e) => self.status = e,
@@ -664,7 +664,7 @@ impl App {
         self.project.track_mut().layers.insert(0, layer);
         self.selected = vec![id];
         self.editors = vec![id];
-        self.status = format!("Aggiunto layer «{name}»");
+        self.status = format!("Added layer “{name}”");
     }
 
     /// A new layer of `kind` starting at `beat`, on timeline row `row` (0 = top).
@@ -676,7 +676,7 @@ impl App {
         self.project.track_mut().layers.insert(at, layer);
         self.selected = vec![id];
         self.editors = vec![id];
-        self.status = format!("Aggiunto layer «{name}»");
+        self.status = format!("Added layer “{name}”");
     }
 
     /// A layer showing `device`: an Ingresso NDI layer for an NDI source, otherwise an
@@ -741,7 +741,7 @@ impl App {
                         l.set_value(key, crate::fields::FieldValue::S(s), b - start);
                     }
                     self.selected = vec![id];
-                    self.status = format!("File sostituito nel layer «{name}»");
+                    self.status = format!("File replaced in layer “{name}”");
                     return;
                 }
             }
@@ -781,9 +781,9 @@ impl App {
         let what: Vec<String> = counts.iter().map(|(k, n)| format!("{n} {}", k.label())).collect();
         self.status = match (added.len(), skipped.len()) {
             (0, 0) => String::new(),
-            (0, _) => format!("Formato non supportato: {}", skipped.join(", ")),
-            (_, 0) => format!("Aggiunti {} layer: {}", added.len(), what.join(", ")),
-            _ => format!("Aggiunti {} layer: {} · non supportati: {}", added.len(), what.join(", "), skipped.join(", ")),
+            (0, _) => format!("Format not supported: {}", skipped.join(", ")),
+            (_, 0) => format!("Added {} layers: {}", added.len(), what.join(", ")),
+            _ => format!("Added {} layers: {} · not supported: {}", added.len(), what.join(", "), skipped.join(", ")),
         };
     }
 
@@ -796,14 +796,14 @@ impl App {
         self.editors.retain(|id| !sel.contains(id));
         self.selected.clear();
         if n > 0 {
-            self.status = format!("Eliminati {n} layer");
+            self.status = format!("Deleted {n} layers");
         }
     }
 
     pub fn copy_selected(&mut self) {
         let t = self.project.track();
         self.clipboard = t.layers.iter().filter(|l| self.selected.contains(&l.id)).cloned().collect();
-        self.status = format!("Copiati {} layer", self.clipboard.len());
+        self.status = format!("Copied {} layers", self.clipboard.len());
     }
 
     pub fn paste(&mut self) {
@@ -823,7 +823,7 @@ impl App {
             new_sel.push(id);
         }
         self.selected = new_sel;
-        self.status = "Incollato".into();
+        self.status = "Pasted".into();
     }
 
     pub fn duplicate_selected(&mut self) {
@@ -841,7 +841,7 @@ impl App {
         }
         if !new_sel.is_empty() {
             self.selected = new_sel;
-            self.status = "Duplicato".into();
+            self.status = "Duplicated".into();
         }
     }
 
@@ -870,7 +870,7 @@ impl App {
             t.layers[idx].length = off;
             t.layers.insert(idx, second);
         }
-        self.status = "Diviso al cursore".into();
+        self.status = "Split at the playhead".into();
     }
 
     pub fn move_selected_by(&mut self, beats: f64) {
@@ -951,14 +951,14 @@ impl App {
                 Some(gl) => match crate::gpu::Gpu::new(gl) {
                     Ok(g) => {
                         self.gpu = Some(g);
-                        self.status = "Disegno sulla scheda video".into();
+                        self.status = "Drawing on the graphics card".into();
                     }
                     Err(e) => {
-                        self.status = format!("Scheda video non utilizzabile, uso il processore: {e}");
+                        self.status = format!("Graphics card not usable, drawing on the processor: {e}");
                         self.gpu_error = Some(e);
                     }
                 },
-                None => self.gpu_error = Some("OpenGL non disponibile".into()),
+                None => self.gpu_error = Some("OpenGL not available".into()),
             }
         }
         if let (true, Some(mut gpu)) = (self.use_gpu, self.gpu.take()) {
@@ -1083,34 +1083,34 @@ impl App {
         egui::TopBottomPanel::top("menu").show(ctx, |ui| {
             egui::menu::bar(ui, |ui| {
                 ui.menu_button("File", |ui| {
-                    if ui.button("Nuovo spettacolo").clicked() {
+                    if ui.button("New show").clicked() {
                         self.set_project(Project::blank());
                         self.path = None;
                         ui.close_menu();
                     }
-                    if ui.button("Spettacolo di prova").clicked() {
+                    if ui.button("Test show").clicked() {
                         self.set_project(Project::demo());
                         self.path = None;
                         ui.close_menu();
                     }
-                    if ui.button("Apri…   Ctrl+O").clicked() {
+                    if ui.button("Open…   Ctrl+O").clicked() {
                         ui.close_menu();
                         self.open();
                     }
-                    if ui.button("Salva   Ctrl+S").clicked() {
+                    if ui.button("Save   Ctrl+S").clicked() {
                         ui.close_menu();
                         self.save(false);
                     }
-                    if ui.button("Salva con nome…").clicked() {
+                    if ui.button("Save as…").clicked() {
                         ui.close_menu();
                         self.save(true);
                     }
                     ui.separator();
-                    if ui.button("Esci").clicked() {
+                    if ui.button("Quit").clicked() {
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     }
                 });
-                ui.menu_button("Impostazioni", |ui| {
+                ui.menu_button("Settings", |ui| {
                     // what used to be the side bar: each item opens the Impostazioni window there
                     for (i, n) in SETTINGS_TABS.iter().enumerate() {
                         if ui.button(*n).clicked() {
@@ -1120,40 +1120,40 @@ impl App {
                         }
                     }
                 });
-                ui.menu_button("Modifica", |ui| {
-                    if ui.add_enabled(!self.history.is_empty() || self.project != self.stable, egui::Button::new("Annulla   Ctrl+Z")).clicked() {
+                ui.menu_button("Edit", |ui| {
+                    if ui.add_enabled(!self.history.is_empty() || self.project != self.stable, egui::Button::new("Undo   Ctrl+Z")).clicked() {
                         self.undo();
                         ui.close_menu();
                     }
-                    if ui.add_enabled(!self.future.is_empty(), egui::Button::new("Ripeti   Ctrl+Y")).clicked() {
+                    if ui.add_enabled(!self.future.is_empty(), egui::Button::new("Redo   Ctrl+Y")).clicked() {
                         self.redo();
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.button("Copia layer   Ctrl+C").clicked() {
+                    if ui.button("Copy layers   Ctrl+C").clicked() {
                         self.copy_selected();
                         ui.close_menu();
                     }
-                    if ui.button("Incolla layer   Ctrl+V").clicked() {
+                    if ui.button("Paste layers   Ctrl+V").clicked() {
                         self.paste();
                         ui.close_menu();
                     }
-                    if ui.button("Duplica layer   Ctrl+D").clicked() {
+                    if ui.button("Duplicate layers   Ctrl+D").clicked() {
                         self.duplicate_selected();
                         ui.close_menu();
                     }
-                    if ui.button("Dividi al cursore").clicked() {
+                    if ui.button("Split at the playhead").clicked() {
                         self.split_selected();
                         ui.close_menu();
                     }
-                    if ui.button("Elimina layer   Canc").clicked() {
+                    if ui.button("Delete layers   Del").clicked() {
                         self.delete_selected();
                         ui.close_menu();
                     }
                 });
                 ui.menu_button("Layer", |ui| {
                     for k in ModuleKind::ALL {
-                        if ui.button(format!("Nuovo layer {}", k.label())).clicked() {
+                        if ui.button(format!("New {} layer", k.label())).clicked() {
                             self.add_layer(k);
                             ui.close_menu();
                         }
@@ -1163,14 +1163,14 @@ impl App {
                     for ndi in [false, true] {
                         ui.separator();
                         ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new(if ndi { "Ingressi NDI" } else { "Ingressi live" }).small().weak());
-                            if ui.small_button("Aggiorna").on_hover_text("Cerca di nuovo gli ingressi").clicked() {
+                            ui.label(egui::RichText::new(if ndi { "NDI inputs" } else { "Live inputs" }).small().weak());
+                            if ui.small_button("Refresh").on_hover_text("Search for the inputs again").clicked() {
                                 crate::live::devices(true);
                             }
                         });
                         let list: Vec<&String> = devs.iter().filter(|d| d.starts_with(crate::live::NDI_PREFIX) == ndi).collect();
                         if list.is_empty() {
-                            let msg = if crate::live::searching() { "ricerca…" } else if ndi { "nessuna sorgente NDI in rete" } else { "nessuna scheda o telecamera" };
+                            let msg = if crate::live::searching() { "searching…" } else if ndi { "no NDI source on the network" } else { "no capture card or camera" };
                             ui.label(egui::RichText::new(msg).small().weak());
                         }
                         for d in list {
@@ -1182,50 +1182,50 @@ impl App {
                         }
                     }
                 });
-                ui.menu_button("Vista", |ui| {
+                ui.menu_button("View", |ui| {
                     ui.radio_value(&mut self.view_mode, ViewMode::Stage, "Stage");
                     ui.radio_value(&mut self.view_mode, ViewMode::Outputs, "Feed");
                     ui.separator();
-                    ui.label(egui::RichText::new("Qualità anteprime").strong());
+                    ui.label(egui::RichText::new("Preview quality").strong());
                     for (i, (n, _)) in PREVIEW_QUALITY.iter().enumerate() {
                         ui.radio_value(&mut self.preview_q, i, *n);
                     }
                     ui.separator();
-                    ui.checkbox(&mut self.floating, "Timeline mobile")
-                        .on_hover_text("Acceso: la timeline è un pannello da spostare dove vuoi, che si aggancia agli altri. Spento (normale): fissa in basso su tutta la larghezza");
-                    ui.checkbox(&mut self.show_side, "Impostazioni");
+                    ui.checkbox(&mut self.floating, "Floating timeline")
+                        .on_hover_text("On: the timeline is a panel you can move anywhere, docking to the others. Off (normal): fixed at the bottom across the whole width");
+                    ui.checkbox(&mut self.show_side, "Settings");
                     ui.separator();
-                    let a = ui.checkbox(&mut self.show_fps, "Mostra fps").on_hover_text("Fotogrammi al secondo dell'uscita, in alto al centro");
+                    let a = ui.checkbox(&mut self.show_fps, "Show fps").on_hover_text("Frames per second of the output, at the top in the middle");
                     let b = ui
-                        .checkbox(&mut self.show_usage, "Mostra utilizzo GPU, CPU e RAM")
-                        .on_hover_text("Quanto sono occupati scheda video, processore e memoria del computer, in percentuale");
+                        .checkbox(&mut self.show_usage, "Show GPU, CPU and RAM use")
+                        .on_hover_text("How busy the graphics card, processor and memory of the computer are, in percent");
                     if a.changed() || b.changed() {
                         crate::sysstats::store_view(self.show_fps, self.show_usage);
                     }
                     ui.separator();
-                    ui.checkbox(&mut self.show_cues, "Lista cue   /");
-                    if ui.button("Uscite video (scheda video)…").clicked() {
+                    ui.checkbox(&mut self.show_cues, "Cue list   /");
+                    if ui.button("Video outputs (graphics card)…").clicked() {
                         self.refresh_displays();
                         self.view_mode = ViewMode::Outputs;
                         self.map.tab = crate::outputs::OutTab::Displays;
                         ui.close_menu();
                     }
-                    if ui.button("Ripristina camera").clicked() {
+                    if ui.button("Reset camera").clicked() {
                         self.cam = Cam::default();
                         ui.close_menu();
                     }
                 });
                 ui.menu_button("Layout", |ui| self.layout_menu(ui));
-                ui.menu_button("Aiuto", |ui| {
-                    if ui.button("Chat con Claude…").on_hover_text("Scrivi a Claude cosa vuoi fare e lui lo fa in VideoPizza (serve Claude Code installato)").clicked() {
+                ui.menu_button("Help", |ui| {
+                    if ui.button("Chat with Claude…").on_hover_text("Tell Claude what you want to do and it does it in VideoPizza (needs Claude Code installed)").clicked() {
                         self.chat.open = true;
                         ui.close_menu();
                     }
-                    if ui.button("Controllo da Claude (MCP)…").clicked() {
+                    if ui.button("Control from Claude (MCP)…").clicked() {
                         self.show_mcp = true;
                         ui.close_menu();
                     }
-                    if ui.button("Scorciatoie   F1").clicked() {
+                    if ui.button("Shortcuts   F1").clicked() {
                         self.show_help = true;
                         ui.close_menu();
                     }
@@ -1246,7 +1246,7 @@ impl App {
         let id = egui::Id::new("side_window");
         let free = ctx.available_rect();
         let mut open = true;
-        let w = egui::Window::new(egui::RichText::new("Impostazioni").strong().size(13.0))
+        let w = egui::Window::new(egui::RichText::new("Settings").strong().size(13.0))
             .id(id)
             .open(&mut open)
             .resizable(true)
@@ -1281,13 +1281,13 @@ impl App {
             }
             sa.show(ui, |ui| {
                 if tab == 0 {
-                ui.heading("Spettacolo");
+                ui.heading("Show");
                 ui.horizontal(|ui| {
-                    ui.label("Nome");
+                    ui.label("Name");
                     ui.text_edit_singleline(&mut self.project.name);
                 });
                 ui.add_space(4.0);
-                ui.label(egui::RichText::new("Tracce").strong());
+                ui.label(egui::RichText::new("Tracks").strong());
                 let mut switch = None;
                 for (i, t) in self.project.tracks.iter().enumerate() {
                     if ui.selectable_label(i == self.project.current, format!("🎞 {}", t.name)).clicked() {
@@ -1298,15 +1298,15 @@ impl App {
                     self.select_track(i);
                 }
                 ui.horizontal(|ui| {
-                    if ui.button("+ Traccia").clicked() {
+                    if ui.button("+ Track").clicked() {
                         let n = self.project.tracks.len() + 1;
-                        let mut t = Track::new(&format!("Traccia {n}"));
-                        t.cues.push(Cue { beat: 0.0, note: "Inizio".into(), section: true, at_end: 0 });
+                        let mut t = Track::new(&format!("Track {n}"));
+                        t.cues.push(Cue { beat: 0.0, note: "Start".into(), section: true, at_end: 0 });
                         self.project.tracks.push(t);
                         let last = self.project.tracks.len() - 1;
                         self.select_track(last);
                     }
-                    if self.project.tracks.len() > 1 && ui.button("Elimina traccia").clicked() {
+                    if self.project.tracks.len() > 1 && ui.button("Delete track").clicked() {
                         let c = self.project.current;
                         self.project.tracks.remove(c);
                         self.project.current = c.saturating_sub(1);
@@ -1317,7 +1317,7 @@ impl App {
                         self.jump(0.0);
                         self.playing = false;
                     }
-                    if ui.button("Lista tracce").clicked() {
+                    if ui.button("Track list").clicked() {
                         self.show_tracks = true;
                     }
                 });
@@ -1325,16 +1325,16 @@ impl App {
                     let fps = self.project.fps;
                     let t = self.project.track_mut();
                     egui::Grid::new("trackprops").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-                        ui.label("Nome traccia");
+                        ui.label("Track name");
                         ui.text_edit_singleline(&mut t.name);
                         ui.end_row();
                         ui.label("BPM");
                         ui.add(crate::fields::dv(&mut t.bpm).range(10.0..=400.0).speed(0.1));
                         ui.end_row();
-                        ui.label("Lunghezza (battiti)");
+                        ui.label("Length (beats)");
                         ui.add(crate::fields::dv(&mut t.length_beats).range(4.0..=100000.0).speed(1.0));
                         ui.end_row();
-                        ui.label("Lunghezza (secondi)");
+                        ui.label("Length (seconds)");
                         let mut secs = t.length_beats * t.sec_per_beat();
                         let r = ui.add(crate::fields::dv(&mut secs).range(1.0..=86400.0).speed(0.5).max_decimals(2).suffix(" s"));
                         if r.changed() {
@@ -1344,23 +1344,23 @@ impl App {
                         ui.label("");
                         ui.label(egui::RichText::new(timecode(t.length_beats * t.sec_per_beat(), fps)).monospace().small().weak());
                         ui.end_row();
-                        ui.label("Quantizza");
+                        ui.label("Snap");
                         egui::ComboBox::from_id_salt("quant")
                             .selected_text(match t.quant {
-                                0 => "Nessuna",
-                                1 => "1 battito",
-                                _ => "1 battuta (4)",
+                                0 => "None",
+                                1 => "1 beat",
+                                _ => "1 bar (4)",
                             })
                             .show_ui(ui, |ui| {
-                                ui.selectable_value(&mut t.quant, 0, "Nessuna");
-                                ui.selectable_value(&mut t.quant, 1, "1 battito");
-                                ui.selectable_value(&mut t.quant, 4, "1 battuta (4)");
+                                ui.selectable_value(&mut t.quant, 0, "None");
+                                ui.selectable_value(&mut t.quant, 1, "1 beat");
+                                ui.selectable_value(&mut t.quant, 4, "1 bar (4)");
                             });
                         ui.end_row();
                     });
                 }
                 ui.horizontal(|ui| {
-                    ui.label("Luminosità generale");
+                    ui.label("Master brightness");
                     ui.add(crate::fields::slider(&mut self.project.master_brightness, 0.0..=1.0).show_value(true));
                 });
                 }
@@ -1376,15 +1376,15 @@ impl App {
                 if tab != 4 {
                     return;
                 }
-                ui.heading("Palco");
-                ui.label(egui::RichText::new("Pubblico in scena").strong());
+                ui.heading("Stage");
+                ui.label(egui::RichText::new("Audience").strong());
                 ui.horizontal(|ui| {
                     let st = &mut self.project.stage;
-                    ui.add(crate::fields::slider(&mut st.people, 0..=500).suffix(" persone"));
+                    ui.add(crate::fields::slider(&mut st.people, 0..=500).suffix(" people"));
                 });
                 ui.horizontal(|ui| {
                     for n in [0u32, 25, 60, 150, 300, 500] {
-                        let label = if n == 0 { "Nessuno".to_string() } else { n.to_string() };
+                        let label = if n == 0 { "None".to_string() } else { n.to_string() };
                         if ui.selectable_label(self.project.stage.people == n, label).clicked() {
                             self.project.stage.people = n;
                         }
@@ -1397,7 +1397,7 @@ impl App {
     }
 
     fn stage_objects(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("Schermi LED").strong());
+        ui.label(egui::RichText::new("LED screens").strong());
         let mut sel = self.stage_sel;
         for s in self.project.stage.screens.iter().filter(|s| !s.is_projection()) {
             let txt = format!("{}   {}×{}", s.name, s.resolution[0], s.resolution[1]);
@@ -1405,20 +1405,20 @@ impl App {
                 sel = if sel == StageSel::Screen(s.id) { StageSel::None } else { StageSel::Screen(s.id) };
             }
         }
-        let add_led = ui.button("+ Schermo LED").clicked();
+        let add_led = ui.button("+ LED screen").clicked();
         ui.add_space(6.0);
-        ui.label(egui::RichText::new("Superfici di proiezione").strong());
+        ui.label(egui::RichText::new("Projection surfaces").strong());
         for s in self.project.stage.screens.iter().filter(|s| s.is_projection()) {
             let txt = format!("{}   {}×{}", s.name, s.resolution[0], s.resolution[1]);
             if ui.selectable_label(sel == StageSel::Screen(s.id), txt).clicked() {
                 sel = if sel == StageSel::Screen(s.id) { StageSel::None } else { StageSel::Screen(s.id) };
             }
         }
-        if ui.button("+ Superficie di proiezione").on_hover_text("Un telo o una superficie che mostra il contenuto solo dove la illumina un proiettore").clicked() {
+        if ui.button("+ Projection surface").on_hover_text("A screen or surface that shows the content only where a projector lights it").clicked() {
             let id = self.project.new_screen_id();
             self.project.stage.screens.push(Screen {
                 id,
-                name: format!("Superficie {id}"),
+                name: format!("Surface {id}"),
                 offset: [0.0, 4.0, -4.0],
                 rotation: [0.0, 0.0, 0.0],
                 size: [8.0, 4.5],
@@ -1434,7 +1434,7 @@ impl App {
             let id = self.project.new_screen_id();
             self.project.stage.screens.push(Screen {
                 id,
-                name: format!("Schermo {id}"),
+                name: format!("Screen {id}"),
                 offset: [0.0, 2.0, 3.0],
                 rotation: [0.0, 0.0, 0.0],
                 size: [4.0, 2.25],
@@ -1447,17 +1447,17 @@ impl App {
             sel = StageSel::Screen(id);
         }
         ui.add_space(6.0);
-        ui.label(egui::RichText::new("Proiettori").strong());
+        ui.label(egui::RichText::new("Projectors").strong());
         for p in &self.project.stage.projectors {
             if ui.selectable_label(sel == StageSel::Projector(p.id), p.name.clone()).clicked() {
                 sel = if sel == StageSel::Projector(p.id) { StageSel::None } else { StageSel::Projector(p.id) };
             }
         }
-        if ui.button("+ Proiettore").clicked() {
+        if ui.button("+ Projector").clicked() {
             let id = self.project.new_projector_id();
             self.project.stage.projectors.push(Projector {
                 id,
-                name: format!("Proiettore {id}"),
+                name: format!("Projector {id}"),
                 offset: [0.0, 8.0, 15.0],
                 rotation: [-15.0, 0.0, 0.0],
                 colour: [0.6, 1.0, 0.4],
@@ -1476,9 +1476,9 @@ impl App {
             StageSel::Screen(id) => {
                 let mut delete = false;
                 if let Some(s) = self.project.stage.screens.iter_mut().find(|s| s.id == id) {
-                    ui.label(egui::RichText::new(format!("Schermo: {}", s.name)).strong());
+                    ui.label(egui::RichText::new(format!("Screen: {}", s.name)).strong());
                     crate::stage_menu::screen_props(ui, s, "side");
-                    delete = ui.button("Elimina schermo").clicked();
+                    delete = ui.button("Delete screen").clicked();
                 }
                 if delete {
                     self.project.stage.screens.retain(|s| s.id != id);
@@ -1488,9 +1488,9 @@ impl App {
             StageSel::Projector(id) => {
                 let mut delete = false;
                 if let Some(p) = self.project.stage.projectors.iter_mut().find(|s| s.id == id) {
-                    ui.label(egui::RichText::new(format!("Proiettore: {}", p.name)).strong());
+                    ui.label(egui::RichText::new(format!("Projector: {}", p.name)).strong());
                     crate::stage_menu::projector_props(ui, p, "side");
-                    delete = ui.button("Elimina proiettore").clicked();
+                    delete = ui.button("Delete projector").clicked();
                 }
                 if delete {
                     self.project.stage.projectors.retain(|s| s.id != id);
@@ -1500,14 +1500,14 @@ impl App {
             StageSel::None => {
                 let st = &mut self.project.stage;
                 egui::Grid::new("stageprops").num_columns(2).spacing([6.0, 3.0]).show(ui, |ui| {
-                    ui.label("Pavimento (m)");
+                    ui.label("Floor (m)");
                     ui.horizontal(|ui| {
                         ui.add(crate::fields::dv(&mut st.floor_size[0]).speed(0.2).range(2.0..=500.0));
                         ui.add(crate::fields::dv(&mut st.floor_size[1]).speed(0.2).range(2.0..=500.0));
                     });
                     ui.end_row();
                 });
-                ui.label(egui::RichText::new("Seleziona uno schermo o un proiettore per modificarlo.").small().weak());
+                ui.label(egui::RichText::new("Select a screen or a projector to change it.").small().weak());
             }
         }
     }
@@ -1542,10 +1542,10 @@ impl App {
                     };
                     let tip = match &self.show {
                         Some(s) => format!(
-                            "Show mode attivo: finestra bloccata a tutto schermo, tasti di Windows fermati, priorità massima a VideoPizza. Notifiche di Windows: {}. Clicca per uscire.",
+                            "Show mode on: window locked full screen, Windows keys stopped, top priority to VideoPizza. Windows notifications: {}. Click to leave.",
                             s.notifications()
                         ),
-                        None => "Blocca VideoPizza a tutto schermo per lo spettacolo: niente tasto Windows, Alt+Tab o notifiche, il computer non va in standby e VideoPizza ha la precedenza su tutte le risorse".to_string(),
+                        None => "Lock VideoPizza full screen for the show: no Windows key, Alt+Tab or notifications, the computer doesn't go to sleep and VideoPizza comes first for every resource".to_string(),
                     };
                     if ui.selectable_label(on, label).on_hover_text(tip).clicked() {
                         self.set_show_mode(ctx, !on);
@@ -1562,8 +1562,8 @@ impl App {
                         } else {
                             Color32::from_rgb(240, 110, 100)
                         };
-                        ui.label(egui::RichText::new(format!("uscita {:>3.0} fps", fps)).monospace().color(col))
-                            .on_hover_text("Fotogrammi al secondo con cui l'immagine viene aggiornata sugli schermi e sulle uscite");
+                        ui.label(egui::RichText::new(format!("output {:>3.0} fps", fps)).monospace().color(col))
+                            .on_hover_text("Frames per second at which the picture is updated on the screens and outputs");
                     }
                     if self.show_usage {
                         let s = crate::sysstats::get();
@@ -1584,9 +1584,9 @@ impl App {
                             ui.add_space(14.0);
                             ui.label(egui::RichText::new(txt).monospace().color(col)).on_hover_text(tip);
                         };
-                        part(ui, "GPU", s.gpu, "Quanto è occupata la scheda video, in percentuale");
-                        part(ui, "CPU", s.cpu, "Quanto è occupato il processore (tutto il computer), in percentuale");
-                        part(ui, "RAM", s.ram, "Quanta memoria del computer è in uso, in percentuale");
+                        part(ui, "GPU", s.gpu, "How busy the graphics card is, in percent");
+                        part(ui, "CPU", s.cpu, "How busy the processor is (the whole computer), in percent");
+                        part(ui, "RAM", s.ram, "How much of the computer's memory is in use, in percent");
                     }
                 });
             });
@@ -1596,55 +1596,55 @@ impl App {
     /// one, or go back to the standard arrangement.
     fn layout_menu(&mut self, ui: &mut egui::Ui) {
         ui.set_min_width(260.0);
-        ui.label(egui::RichText::new("Salva la disposizione attuale").strong());
+        ui.label(egui::RichText::new("Save the current layout").strong());
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.layout_name).hint_text("nome del layout").desired_width(150.0));
+            ui.add(egui::TextEdit::singleline(&mut self.layout_name).hint_text("layout name").desired_width(150.0));
             let name = self.layout_name.trim().to_string();
-            if ui.add_enabled(!name.is_empty(), egui::Button::new("Salva")).clicked() {
+            if ui.add_enabled(!name.is_empty(), egui::Button::new("Save")).clicked() {
                 let l = self.capture_layout(&name);
                 self.layouts.retain(|x| x.name != name);
                 self.layouts.push(l);
                 self.status = match crate::panels::store_layouts(&self.layouts) {
-                    Ok(()) => format!("Layout «{name}» salvato"),
-                    Err(e) => format!("Layout non salvato: {e}"),
+                    Ok(()) => format!("Layout “{name}” saved"),
+                    Err(e) => format!("Layout not saved: {e}"),
                 };
                 ui.close_menu();
             }
         });
         ui.separator();
         if self.layouts.is_empty() {
-            ui.label(egui::RichText::new("Nessun layout salvato").weak());
+            ui.label(egui::RichText::new("No saved layouts").weak());
         }
         let mut load = None;
         let mut delete = None;
         for (i, l) in self.layouts.iter().enumerate() {
             ui.horizontal(|ui| {
-                if ui.button(format!("▶ {}", l.name)).on_hover_text("Ripristina questo layout").clicked() {
+                if ui.button(format!("▶ {}", l.name)).on_hover_text("Restore this layout").clicked() {
                     load = Some(i);
                     ui.close_menu();
                 }
-                if ui.small_button("🗑").on_hover_text("Elimina questo layout").clicked() {
+                if ui.small_button("🗑").on_hover_text("Delete this layout").clicked() {
                     delete = Some(i);
                 }
             });
         }
         if let Some(i) = load {
             self.layout_to_apply = Some(self.layouts[i].clone());
-            self.status = format!("Layout «{}»", self.layouts[i].name);
+            self.status = format!("Layout “{}”", self.layouts[i].name);
         }
         if let Some(i) = delete {
             let n = self.layouts.remove(i).name;
             let _ = crate::panels::store_layouts(&self.layouts);
-            self.status = format!("Layout «{n}» eliminato");
+            self.status = format!("Layout “{n}” deleted");
         }
         ui.separator();
-        if ui.button("↺ Layout predefinito").on_hover_text("Timeline mobile in basso, finestre chiuse, nessun lucchetto").clicked() {
-            self.layout_to_apply = Some(crate::panels::Layout { name: "predefinito".into(), floating: false, ..Default::default() });
-            self.status = "Layout predefinito".into();
+        if ui.button("↺ Default layout").on_hover_text("Floating timeline at the bottom, windows closed, nothing locked").clicked() {
+            self.layout_to_apply = Some(crate::panels::Layout { name: "default".into(), floating: false, ..Default::default() });
+            self.status = "Default layout".into();
             ui.close_menu();
         }
         let n = self.panels.locked.len();
-        if n > 0 && ui.button(format!("🔓 Sblocca tutte le finestre ({n})")).clicked() {
+        if n > 0 && ui.button(format!("🔓 Unlock all windows ({n})")).clicked() {
             self.panels.locked.clear();
             ui.close_menu();
         }
@@ -1796,7 +1796,7 @@ impl App {
     fn fps_settings(&mut self, ui: &mut egui::Ui) {
         ui.label(egui::RichText::new("Frame rate").strong());
         egui::Grid::new("fps_grid").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-            ui.label("FPS del progetto");
+            ui.label("Project FPS");
             let cur = PROJECT_FPS.iter().find(|(v, _)| (v - self.project.fps).abs() < 1e-3).map(|(_, n)| n.to_string()).unwrap_or_else(|| format!("{:.3}", self.project.fps));
             egui::ComboBox::from_id_salt("project_fps").selected_text(cur).width(150.0).show_ui(ui, |ui| {
                 for (v, n) in PROJECT_FPS {
@@ -1804,9 +1804,9 @@ impl App {
                 }
             })
             .response
-            .on_hover_text("Il timecode dello spettacolo e il frame rate dichiarato in NDI");
+            .on_hover_text("The show's timecode and the frame rate announced over NDI");
             ui.end_row();
-            ui.label("FPS delle uscite");
+            ui.label("Output FPS");
             let cur = OUTPUT_FPS.iter().find(|(v, _)| (v - self.project.output_fps).abs() < 1e-3).map(|(_, n)| n.to_string()).unwrap_or_else(|| format!("{:.0}", self.project.output_fps));
             let before = self.project.output_fps;
             egui::ComboBox::from_id_salt("output_fps").selected_text(cur).width(150.0).show_ui(ui, |ui| {
@@ -1815,7 +1815,7 @@ impl App {
                 }
             })
             .response
-            .on_hover_text("Quante immagini al secondo vengono disegnate per gli schermi, i display di uscita e l'NDI (tutte le uscite insieme)");
+            .on_hover_text("How many pictures per second are drawn for the screens, the output displays and NDI (all outputs together)");
             ui.end_row();
             if before != self.project.output_fps {
                 // NDI sends at the same rate as the outputs
@@ -1825,7 +1825,7 @@ impl App {
                 }
             }
             ui.label("");
-            ui.label(egui::RichText::new(format!("ora: {:.2} immagini/s", self.target_hz())).small().weak());
+            ui.label(egui::RichText::new(format!("now: {:.2} pictures/s", self.target_hz())).small().weak());
             ui.end_row();
         });
     }
@@ -2165,7 +2165,7 @@ impl App {
 
         // HUD
         let hud = format!(
-            "{}  ·  {}   ·   clic: seleziona   ·   tasto destro su un oggetto: dettagli   ·   tasto destro sul vuoto: impostazioni   ·   trascina: ruota   ·   destro trascinato: sposta   ·   rotella: zoom",
+            "{}  ·  {}   ·   click: select   ·   right-click an object: details   ·   right-click empty space: settings   ·   drag: orbit   ·   right-drag: pan   ·   wheel: zoom",
             self.project.track().name,
             self.project.track().section_name(self.beat)
         );
@@ -2189,7 +2189,7 @@ impl App {
         };
         let qr = Rect::from_min_max(Pos2::new(rect.right() - 250.0, bottom - 28.0), Pos2::new(rect.right() - 10.0, bottom));
         ui.allocate_new_ui(egui::UiBuilder::new().max_rect(qr).layout(egui::Layout::right_to_left(egui::Align::Center)), |ui| {
-            let names = ["Bassa", "Media", "Alta", "Piena"];
+            let names = ["Low", "Medium", "High", "Full"];
             let cur = names[self.preview_q.min(names.len() - 1)];
             egui::ComboBox::from_id_salt("stage_preview_q")
                 .selected_text(egui::RichText::new(cur).strong())
@@ -2200,8 +2200,8 @@ impl App {
                     }
                 })
                 .response
-                .on_hover_text("Qualità della preview: Bassa 480 px, Media 960 px, Alta 1920 px (Piena si sceglie in Feed › Gestione uscite)");
-            ui.label(egui::RichText::new("Qualità preview").color(Color32::from_gray(170)));
+                .on_hover_text("Preview quality: Low 480 px, Medium 960 px, High 1920 px (Full is chosen in Feed › Output management)");
+            ui.label(egui::RichText::new("Preview quality").color(Color32::from_gray(170)));
         });
     }
 
@@ -2215,62 +2215,62 @@ impl App {
         let have = exe.is_file();
         let cmd = format!("claude mcp add videopizza \"{}\"", exe.display());
         let desktop = format!("\"videopizza\": {{ \"command\": \"{}\" }}", exe.display().to_string().replace('\\', "\\\\"));
-        egui::Window::new("Controllo da Claude (MCP)").open(&mut open).default_width(560.0).show(ctx, |ui| {
-            ui.label("Claude e gli altri assistenti con MCP possono controllare tutto VideoPizza: riproduzione e posizione, tracce e cue, layer con valori e keyframe, creare e modificare schermi e proiettori, mappatura dei layer sugli schermi, uscite virtuali e regioni, display, NDI, impostazioni, annulla, screenshot.");
+        egui::Window::new("Control from Claude (MCP)").open(&mut open).default_width(560.0).show(ctx, |ui| {
+            ui.label("Claude and the other assistants with MCP can control all of VideoPizza: playback and position, tracks and cues, layers with values and keyframes, creating and changing screens and projectors, mapping layers onto screens, virtual outputs and regions, displays, NDI, settings, undo, screenshots.");
             ui.add_space(4.0);
             match &self.remote {
-                Some(r) => ui.label(egui::RichText::new(format!("In ascolto solo su questo computer (127.0.0.1:{}) · richieste ricevute: {}{}", r.port, r.count, if r.last.is_empty() { String::new() } else { format!(" · ultima: {}", r.last) })).color(Color32::from_rgb(120, 220, 120))),
-                None => ui.label(egui::RichText::new("Controllo locale non attivo (porta occupata?)").color(Color32::from_rgb(240, 110, 100))),
+                Some(r) => ui.label(egui::RichText::new(format!("Listening on this computer only (127.0.0.1:{}) · requests received: {}{}", r.port, r.count, if r.last.is_empty() { String::new() } else { format!(" · last: {}", r.last) })).color(Color32::from_rgb(120, 220, 120))),
+                None => ui.label(egui::RichText::new("Local control not running (port in use?)").color(Color32::from_rgb(240, 110, 100))),
             };
             if self.show.is_some() {
-                ui.label(egui::RichText::new("Show mode attivo: l'MCP può solo leggere (stato, elenchi, screenshot); ogni modifica viene rifiutata.").color(Color32::from_rgb(255, 170, 70)));
+                ui.label(egui::RichText::new("Show mode on: MCP can only read (status, lists, screenshots); every change is refused.").color(Color32::from_rgb(255, 170, 70)));
             } else {
-                ui.label(egui::RichText::new("In Show mode l'MCP diventa di sola lettura.").weak());
+                ui.label(egui::RichText::new("In Show mode MCP becomes read-only.").weak());
             }
             ui.separator();
             if !have {
-                ui.label(egui::RichText::new(format!("Non trovo {}", exe.display())).color(Color32::from_rgb(240, 110, 100)));
+                ui.label(egui::RichText::new(format!("Can't find {}", exe.display())).color(Color32::from_rgb(240, 110, 100)));
             }
-            ui.label(egui::RichText::new("Claude Code: in un terminale").strong());
+            ui.label(egui::RichText::new("Claude Code: in a terminal").strong());
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut cmd.clone()).desired_width(440.0).font(egui::TextStyle::Monospace));
-                if ui.button("Copia").clicked() {
+                if ui.button("Copy").clicked() {
                     ui.ctx().copy_text(cmd.clone());
                 }
             });
-            ui.label(egui::RichText::new("Claude Desktop: in claude_desktop_config.json, dentro \"mcpServers\"").strong());
+            ui.label(egui::RichText::new("Claude Desktop: in claude_desktop_config.json, inside \"mcpServers\"").strong());
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut desktop.clone()).desired_width(440.0).font(egui::TextStyle::Monospace));
-                if ui.button("Copia").clicked() {
+                if ui.button("Copy").clicked() {
                     ui.ctx().copy_text(desktop.clone());
                 }
             });
-            ui.label(egui::RichText::new("VideoPizza deve essere aperto mentre lo si usa.").small().weak());
+            ui.label(egui::RichText::new("VideoPizza must be open while it's used.").small().weak());
         });
         self.show_mcp = open;
     }
 
     fn help_window(&mut self, ctx: &egui::Context) {
         let mut open = self.show_help;
-        egui::Window::new("Scorciatoie").open(&mut open).resizable(false).show(ctx, |ui| {
+        egui::Window::new("Shortcuts").open(&mut open).resizable(false).show(ctx, |ui| {
             egui::Grid::new("help").num_columns(2).striped(true).show(ui, |ui| {
                 for (k, d) in [
-                    ("Spazio", "Play / Stop"),
-                    ("Home", "Torna all'inizio"),
-                    ("PagSu / PagGiù", "Sezione precedente / successiva"),
-                    ("Clic su un layer", "Apre / chiude il suo editor"),
-                    ("Maiusc + clic", "Aggiunge alla selezione"),
-                    ("M / I / D + clic", "Mute / Isola / Disabilita il layer"),
-                    ("Trascina un layer", "Sposta (bordi: ridimensiona)"),
-                    ("Trascina area vuota", "Selezione multipla"),
-                    ("Ctrl+Alt+← / →", "Sposta i layer di una battuta"),
-                    ("Canc", "Elimina i layer selezionati"),
-                    ("Ctrl+C / Ctrl+V / Ctrl+D", "Copia / Incolla / Duplica"),
-                    ("Ctrl+Z / Ctrl+Y", "Annulla / Ripeti"),
-                    ("Ctrl+rotella, + / -", "Zoom della timeline"),
-                    ("/", "Lista cue"),
-                    ("Ctrl+S / Ctrl+O", "Salva / Apri"),
-                    ("F11", "Schermo intero (senza barra del titolo)"),
+                    ("Space", "Play / Stop"),
+                    ("Home", "Back to the start"),
+                    ("PgUp / PgDn", "Previous / next section"),
+                    ("Click a layer", "Opens / closes its editor"),
+                    ("Shift + click", "Adds to the selection"),
+                    ("M / I / D + click", "Mute / Solo / Disable the layer"),
+                    ("Drag a layer", "Move (edges: resize)"),
+                    ("Drag empty space", "Select several"),
+                    ("Ctrl+Alt+← / →", "Move the layers by one bar"),
+                    ("Del", "Delete the selected layers"),
+                    ("Ctrl+C / Ctrl+V / Ctrl+D", "Copy / Paste / Duplicate"),
+                    ("Ctrl+Z / Ctrl+Y", "Undo / Redo"),
+                    ("Ctrl+wheel, + / -", "Timeline zoom"),
+                    ("/", "Cue list"),
+                    ("Ctrl+S / Ctrl+O", "Save / Open"),
+                    ("F11", "Full screen (no title bar)"),
                 ] {
                     ui.label(egui::RichText::new(k).strong());
                     ui.label(d);
@@ -2316,10 +2316,10 @@ impl App {
                     .iter()
                     .map(|m| {
                         let who = match m.who {
-                            crate::chat::Who::You => "TU",
+                            crate::chat::Who::You => "YOU",
                             crate::chat::Who::Claude => "CLAUDE",
-                            crate::chat::Who::Tool => "STRUMENTO",
-                            crate::chat::Who::Error => "ERRORE",
+                            crate::chat::Who::Tool => "TOOL",
+                            crate::chat::Who::Error => "ERROR",
                         };
                         format!("{who}: {}\n", m.text)
                     })
@@ -2365,10 +2365,10 @@ fn vec3(ui: &mut egui::Ui, v: &mut [f32; 3], speed: f64) {
 }
 
 pub(crate) fn load(p: &std::path::Path) -> Result<Project, String> {
-    let s = std::fs::read_to_string(p).map_err(|e| format!("Impossibile leggere il file: {e}"))?;
-    let pr: Project = serde_json::from_str(&s).map_err(|e| format!("File non valido: {e}"))?;
+    let s = std::fs::read_to_string(p).map_err(|e| format!("Can't read the file: {e}"))?;
+    let pr: Project = serde_json::from_str(&s).map_err(|e| format!("Not a valid file: {e}"))?;
     if pr.tracks.is_empty() {
-        return Err("Il file non contiene tracce".into());
+        return Err("The file has no tracks".into());
     }
     Ok(pr)
 }
@@ -2420,7 +2420,7 @@ pub fn os_cursor_pos(ctx: &egui::Context) -> Option<Pos2> {
 }
 
 /// The tabs of the Impostazioni window.
-pub const SETTINGS_TABS: &[&str] = &["Spettacolo e tracce", "Frame rate", "Timecode SMPTE", "Controllo MIDI", "Palco"];
+pub const SETTINGS_TABS: &[&str] = &["Show and tracks", "Frame rate", "SMPTE timecode", "MIDI control", "Stage"];
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
@@ -2504,9 +2504,9 @@ impl eframe::App for App {
                 self.midi_control(true, 1, 60, 100);
                 self.midi_control(true, 1, 60, 100);
                 let op = self.project.track().layers[0].value("opacity", 0.0).f();
-                let maps: Vec<String> = self.project.midi_maps.iter().map(|m| format!("{} {} ch{} → {}", if m.note { "Nota" } else { "CC" }, m.number, m.channel, self.target_name_pub(&m.target))).collect();
+                let maps: Vec<String> = self.project.midi_maps.iter().map(|m| format!("{} {} ch{} → {}", if m.note { "Note" } else { "CC" }, m.number, m.channel, self.target_name_pub(&m.target))).collect();
                 let txt = format!(
-                    "collegamenti:\n{}\nluminosità generale dopo CC7=64: {:.3}\nopacità di «{lname}» dopo CC8=32: {:.3}\nin play dopo la nota 60: {}\n",
+                    "mappings:\n{}\nmaster brightness after CC7=64: {:.3}\nopacity of “{lname}” after CC8=32: {:.3}\nplaying after note 60: {}\n",
                     maps.join("\n"),
                     self.project.master_brightness,
                     op,
@@ -2529,12 +2529,12 @@ impl eframe::App for App {
                 self.control.tc.feed_position(3605.0 + (self.wall - 1.0), 25.0);
             }
             let spb = self.project.track().sec_per_beat();
-            let line = |a: &App, label: &str| format!("{label}: traccia a {:.2} s ({}), in play: {}\n", a.beat * spb, crate::midi::tc_text(3600.0 + a.beat * spb, 25.0), a.playing);
+            let line = |a: &App, label: &str| format!("{label}: track at {:.2} s ({}), playing: {}\n", a.beat * spb, crate::midi::tc_text(3600.0 + a.beat * spb, 25.0), a.playing);
             if self.wall >= 3.9 && self.wall - dt < 3.9 {
-                self.control.last_msg = line(self, "con timecode a 01:00:07:22");
+                self.control.last_msg = line(self, "with timecode at 01:00:07:22");
             }
             if self.wall >= 5.0 && self.wall - dt < 5.0 {
-                let txt = format!("{}{}", self.control.last_msg, line(self, "1 s dopo che il timecode si è fermato"));
+                let txt = format!("{}{}", self.control.last_msg, line(self, "1 s after the timecode stopped"));
                 let _ = std::fs::write(&r, txt);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
@@ -2647,7 +2647,7 @@ impl eframe::App for App {
             // self-test: lock the timeline, save a layout, then bring it back
             self.panels.locked.insert(egui::Id::new("timeline_window"));
             self.show_cues = true;
-            let l = self.capture_layout("prova");
+            let l = self.capture_layout("test");
             self.layouts = vec![l.clone()];
             let _ = crate::panels::store_layouts(&self.layouts);
             self.layout_to_apply = crate::panels::load_layouts().into_iter().next();
@@ -2660,15 +2660,15 @@ impl eframe::App for App {
             if self.wall > 4.0 && self.wall - dt <= 4.0 {
                 let (fs, top) = ctx.input(|i| (i.viewport().fullscreen, i.viewport().inner_rect));
                 let note = self.show.as_ref().map(|s| s.notifications()).unwrap_or("-");
-                let _ = std::fs::write(&r, format!("show mode: {}\ntutto schermo: {:?}\nfinestra: {:?}\nnotifiche: {note}\n", self.show.is_some(), fs, top));
+                let _ = std::fs::write(&r, format!("show mode: {}\nfull screen: {:?}\nwindow: {:?}\nnotifications: {note}\n", self.show.is_some(), fs, top));
                 self.set_show_mode(ctx, false);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
         if let Ok(r) = std::env::var("PALCO_AUDIO_REPORT") {
             if self.wall > 3.0 && self.wall - dt <= 3.0 {
-                let txt = self.audio.as_ref().map(|a| a.report()).unwrap_or_else(|| "nessuna uscita audio aperta".into());
-                let _ = std::fs::write(&r, format!("tempo spettacolo {:.2} s\n{txt}", self.beat * self.project.track().sec_per_beat()));
+                let txt = self.audio.as_ref().map(|a| a.report()).unwrap_or_else(|| "no audio output open".into());
+                let _ = std::fs::write(&r, format!("show time {:.2} s\n{txt}", self.beat * self.project.track().sec_per_beat()));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
@@ -2692,7 +2692,7 @@ impl eframe::App for App {
                     let nf = (self.frames_drawn - f0).max(1) as f64;
                     let up = self.gpu.as_ref().map(|g| g.upload_secs).unwrap_or(0.0);
                     let timing = format!(
-                        "ms per fotogramma: totale {:.1}, update {:.1}, disegno schermi {:.1}, caricamento video {:.1}\n",
+                        "ms per frame: total {:.1}, update {:.1}, drawing screens {:.1}, video upload {:.1}\n",
                         s / nf * 1000.0,
                         self.prof[0] / nf * 1000.0,
                         self.prof[1] / nf * 1000.0,
@@ -2704,7 +2704,7 @@ impl eframe::App for App {
                     let sd = (self.intervals.iter().map(|i| (i - mean) * (i - mean)).sum::<f32>() / self.intervals.len().max(1) as f32).sqrt();
                     let (asked, ready) = self.engine.videos.values().fold((0u64, 0u64), |a, v| (a.0 + v.asked.load(std::sync::atomic::Ordering::Relaxed), a.1 + v.ready.load(std::sync::atomic::Ordering::Relaxed)));
                     let timing = format!(
-                        "{timing}fotogrammi lunghi (>1,5 refresh): {long} su {}\nintervallo medio {:.2} ms, scarto {:.2} ms\nfotogrammi video pronti in tempo: {ready} su {asked}\n",
+                        "{timing}long frames (>1.5 refresh): {long} of {}\nmean interval {:.2} ms, deviation {:.2} ms\nvideo frames ready in time: {ready} of {asked}\n",
                         self.intervals.len(),
                         mean * 1000.0,
                         sd * 1000.0
@@ -2712,8 +2712,8 @@ impl eframe::App for App {
                     let _ = std::fs::write(format!("{report}.tempi"), timing);
                     let vids: Vec<String> = self.engine.videos.keys().map(|k| format!("{k}: {}", crate::video::decoder_for(k.split_once('|').map(|x| x.1).unwrap_or(k)))).collect();
                     let txt = format!(
-                        "disegno: {}\nritmo voluto: {:.0} Hz\nfps medi: {:.1}\nfotogrammi video caricati al secondo (tutti i layer): {:.1}\nuscite accese: {:?}\nvideo: {:#?}\n",
-                        if self.gpu.is_some() { "scheda video" } else { "processore" },
+                        "drawing: {}\ntarget rate: {:.0} Hz\nmean fps: {:.1}\nvideo frames uploaded per second (all layers): {:.1}\noutputs on: {:?}\nvideo: {:#?}\n",
+                        if self.gpu.is_some() { "graphics card" } else { "processor" },
                         self.target_hz(),
                         (self.frames_drawn - f0) as f64 / s,
                         (uploads - u0) as f64 / s,
@@ -2730,7 +2730,7 @@ impl eframe::App for App {
         }
         if let (Ok(dev), Ok(path)) = (std::env::var("PALCO_OUTPUT_TEST"), std::env::var("PALCO_OUTPUT_REPORT")) {
             if self.wall > 5.0 {
-                let r = self.out_report.get(&dev).cloned().unwrap_or_else(|| "nessuna finestra di uscita".into());
+                let r = self.out_report.get(&dev).cloned().unwrap_or_else(|| "no output window".into());
                 let _ = std::fs::write(&path, r);
                 self.active_outputs.clear();
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -2755,8 +2755,8 @@ impl eframe::App for App {
                         egui::Frame::menu(ui.style()).show(ui, |ui| {
                             if v == "layout" {
                                 if self.layouts.is_empty() {
-                                    self.layouts.push(crate::panels::Layout { name: "Concerto".into(), floating: true, ..Default::default() });
-                                    self.layouts.push(crate::panels::Layout { name: "Teatro".into(), floating: true, ..Default::default() });
+                                    self.layouts.push(crate::panels::Layout { name: "Concert".into(), floating: true, ..Default::default() });
+                                    self.layouts.push(crate::panels::Layout { name: "Theatre".into(), floating: true, ..Default::default() });
                                 }
                                 self.layout_menu(ui)
                             } else {
@@ -2771,8 +2771,8 @@ impl eframe::App for App {
             if self.wall > 4.0 {
                 self.ndi_test = None;
                 let found = crate::ndi::find_sources(3000);
-                let active: Vec<String> = self.ndi.values().map(|o| format!("{} ({} ricevitori)", o.name, o.connections())).collect();
-                let txt = format!("sorgenti trovate in rete: {:?}\nsorgenti attive in VideoPizza: {:?}\nerrore: {:?}\n", found, active, self.ndi_error);
+                let active: Vec<String> = self.ndi.values().map(|o| format!("{} ({} receivers)", o.name, o.connections())).collect();
+                let txt = format!("sources found on the network: {:?}\nsources active in VideoPizza: {:?}\nerror: {:?}\n", found, active, self.ndi_error);
                 let _ = std::fs::write(&p, txt);
                 // also save the frames NDI sends, as pictures next to the report
                 let fades: HashMap<u32, f32> = HashMap::new();

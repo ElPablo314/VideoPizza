@@ -35,7 +35,7 @@ pub struct Control {
     tc_was_running: bool,
 }
 
-const TARGET_KINDS: &[&str] = &["Luminosità generale", "Play / Stop", "Stop", "Torna all'inizio", "Sezione successiva", "Sezione precedente", "Valore di un layer", "Master fade di uno schermo"];
+const TARGET_KINDS: &[&str] = &["Master brightness", "Play / Stop", "Stop", "Back to the start", "Next section", "Previous section", "A layer's value", "A screen's master fade"];
 
 impl App {
     /// Every frame: keep the inputs connected, read MIDI and timecode, move the tracks.
@@ -77,7 +77,7 @@ impl App {
                 continue;
             }
             if let Some((note, ch, num, val)) = midi::control(&msg) {
-                self.control.last_msg = format!("{} {num} · canale {ch} · valore {val}", if note { "Nota" } else { "CC" });
+                self.control.last_msg = format!("{} {num} · channel {ch} · value {val}", if note { "Note" } else { "CC" });
                 self.midi_control(note, ch, num, val);
             }
         }
@@ -139,7 +139,7 @@ impl App {
         if let Some(target) = self.control.learn.take() {
             self.project.midi_maps.retain(|m| !(m.note == note && m.channel == ch && m.number == num));
             self.project.midi_maps.push(MidiMap { note, channel: ch, number: num, target });
-            self.status = format!("MIDI collegato: {} {num} canale {ch}", if note { "nota" } else { "CC" });
+            self.status = format!("MIDI mapped: {} {num} channel {ch}", if note { "note" } else { "CC" });
             return;
         }
         let prev = self.control.cc_prev.insert((ch, num), val).unwrap_or(0);
@@ -194,17 +194,17 @@ impl App {
 
     fn target_name(&self, t: &MidiTarget) -> String {
         match t {
-            MidiTarget::Master => "Luminosità generale".into(),
+            MidiTarget::Master => "Master brightness".into(),
             MidiTarget::PlayStop => "Play / Stop".into(),
             MidiTarget::Stop => "Stop".into(),
-            MidiTarget::Home => "Torna all'inizio".into(),
-            MidiTarget::NextSection => "Sezione successiva".into(),
-            MidiTarget::PrevSection => "Sezione precedente".into(),
+            MidiTarget::Home => "Back to the start".into(),
+            MidiTarget::NextSection => "Next section".into(),
+            MidiTarget::PrevSection => "Previous section".into(),
             MidiTarget::LayerField(id, key) => {
                 let l = self.project.tracks.iter().find_map(|t| t.find(*id));
                 match l {
                     Some(l) => format!("{} › {}", l.name, l.kind.def(key).map(|d| d.label).unwrap_or(key)),
-                    None => format!("(layer eliminato) › {key}"),
+                    None => format!("(deleted layer) › {key}"),
                 }
             }
             MidiTarget::ScreenFade(id) => {
@@ -216,10 +216,10 @@ impl App {
 
     /// Side bar: SMPTE timecode.
     pub fn timecode_settings(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new("Timecode SMPTE").strong());
+        ui.label(RichText::new("SMPTE timecode").strong());
         egui::Grid::new("tc_grid").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-            ui.label("Sorgente");
-            let names = ["Nessuna", "MTC (MIDI)", "LTC (ingresso audio)"];
+            ui.label("Source");
+            let names = ["None", "MTC (MIDI)", "LTC (audio input)"];
             let cur = match self.project.tc_source {
                 TcSource::None => 0,
                 TcSource::Mtc => 1,
@@ -233,19 +233,19 @@ impl App {
             ui.end_row();
             match self.project.tc_source {
                 TcSource::Mtc => {
-                    ui.label("Porta MIDI");
+                    ui.label("MIDI port");
                     self.midi_port_combo(ui, "tc_port");
                     ui.end_row();
                 }
                 TcSource::Ltc => {
-                    ui.label("Ingresso audio");
-                    let cur = if self.project.ltc_device.is_empty() { "(scegli)".to_string() } else { self.project.ltc_device.clone() };
+                    ui.label("Audio input");
+                    let cur = if self.project.ltc_device.is_empty() { "(choose)".to_string() } else { self.project.ltc_device.clone() };
                     egui::ComboBox::from_id_salt("ltc_dev").selected_text(cur).width(170.0).show_ui(ui, |ui| {
                         for d in self.control.audio_ins.clone() {
                             ui.selectable_value(&mut self.project.ltc_device, d.clone(), d);
                         }
                         if self.control.audio_ins.is_empty() {
-                            ui.label("Nessun ingresso audio");
+                            ui.label("No audio input");
                         }
                     });
                     ui.end_row();
@@ -253,15 +253,15 @@ impl App {
                 TcSource::None => {}
             }
             if self.project.tc_source != TcSource::None {
-                ui.label("Ricevuto");
+                ui.label("Received");
                 let txt = match self.control.tc.now() {
                     Some((sec, running)) if self.control.tc.signal() => {
                         let fps = self.control.tc.fps;
-                        RichText::new(format!("{}  {} fps  {}", midi::tc_text(sec, fps), fps, if running { "▶ in corsa" } else { "⏸ fermo" }))
+                        RichText::new(format!("{}  {} fps  {}", midi::tc_text(sec, fps), fps, if running { "▶ running" } else { "⏸ stopped" }))
                             .monospace()
                             .color(if running { Color32::from_rgb(120, 220, 120) } else { Color32::from_rgb(230, 200, 90) })
                     }
-                    _ => RichText::new("nessun segnale").weak(),
+                    _ => RichText::new("no signal").weak(),
                 };
                 ui.label(txt);
                 ui.end_row();
@@ -271,9 +271,9 @@ impl App {
         let fps = if self.control.tc.fps > 0.0 { self.control.tc.fps } else { self.project.fps };
         let now_tc = self.control.tc.now().map(|(s, _)| s);
         let t = self.project.track_mut();
-        ui.checkbox(&mut t.tc_follow, "La traccia aperta segue il timecode").on_hover_text("Con il timecode in corsa la traccia va in play nel punto indicato; quando si ferma, si ferma");
+        ui.checkbox(&mut t.tc_follow, "The open track follows the timecode").on_hover_text("While the timecode runs the track plays at the point it gives; when it stops, the track stops");
         ui.horizontal(|ui| {
-            ui.label("Inizio traccia al timecode");
+            ui.label("Track start at timecode");
             let shown = midi::tc_text(t.tc_start, fps);
             if self.control.tc_edit.is_empty() || !ui.memory(|m| m.has_focus(egui::Id::new("tc_start_edit"))) {
                 self.control.tc_edit = shown;
@@ -285,7 +285,7 @@ impl App {
                 }
             }
             if let Some(s) = now_tc {
-                if ui.small_button("ora").on_hover_text("Usa il timecode ricevuto adesso").clicked() {
+                if ui.small_button("now").on_hover_text("Use the timecode received now").clicked() {
                     t.tc_start = s;
                 }
             }
@@ -293,16 +293,16 @@ impl App {
     }
 
     fn midi_port_combo(&mut self, ui: &mut egui::Ui, salt: &str) {
-        let cur = if self.project.midi_port.is_empty() { "(nessuna)".to_string() } else { self.project.midi_port.clone() };
+        let cur = if self.project.midi_port.is_empty() { "(none)".to_string() } else { self.project.midi_port.clone() };
         egui::ComboBox::from_id_salt(salt).selected_text(cur).width(170.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut self.project.midi_port, String::new(), "(nessuna)");
+            ui.selectable_value(&mut self.project.midi_port, String::new(), "(none)");
             for p in self.control.ports.clone() {
                 ui.selectable_value(&mut self.project.midi_port, p.clone(), p);
             }
             if self.control.ports.is_empty() {
-                ui.label(RichText::new("Nessun ingresso MIDI collegato").weak());
+                ui.label(RichText::new("No MIDI input connected").weak());
             }
-            if ui.button("Aggiorna elenco").clicked() {
+            if ui.button("Refresh list").clicked() {
                 self.control.ports = midi::ports();
                 self.control.audio_ins = midi::audio_inputs();
                 // try the chosen port again
@@ -313,18 +313,18 @@ impl App {
 
     /// Side bar: MIDI controls linked to values.
     pub fn midi_settings(&mut self, ui: &mut egui::Ui) {
-        ui.label(RichText::new("Controllo MIDI").strong());
+        ui.label(RichText::new("MIDI control").strong());
         ui.horizontal(|ui| {
-            ui.label("Ingresso");
+            ui.label("Input");
             self.midi_port_combo(ui, "midi_port");
         });
         let ok = self.control.midi.is_some();
         let state = if self.project.midi_port.is_empty() {
-            RichText::new("scegli una porta MIDI").weak()
+            RichText::new("choose a MIDI port").weak()
         } else if ok {
-            RichText::new(if self.control.last_msg.is_empty() { "collegato".to_string() } else { format!("ultimo: {}", self.control.last_msg) }).small().color(Color32::from_rgb(120, 220, 120))
+            RichText::new(if self.control.last_msg.is_empty() { "connected".to_string() } else { format!("last: {}", self.control.last_msg) }).small().color(Color32::from_rgb(120, 220, 120))
         } else {
-            RichText::new(self.control.error.clone().unwrap_or_else(|| "non collegato".into())).small().color(Color32::from_rgb(240, 110, 100))
+            RichText::new(self.control.error.clone().unwrap_or_else(|| "not connected".into())).small().color(Color32::from_rgb(240, 110, 100))
         };
         ui.label(state);
         // the links
@@ -332,7 +332,7 @@ impl App {
         for (i, m) in self.project.midi_maps.iter().enumerate() {
             let name = self.target_name(&m.target);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} {} ch{}", if m.note { "Nota" } else { "CC" }, m.number, m.channel)).monospace().small());
+                ui.label(RichText::new(format!("{} {} ch{}", if m.note { "Note" } else { "CC" }, m.number, m.channel)).monospace().small());
                 ui.label("→");
                 ui.label(name);
                 if ui.small_button("×").clicked() {
@@ -391,11 +391,11 @@ impl App {
         }
         ui.horizontal(|ui| {
             if self.control.learn.is_some() {
-                ui.label(RichText::new("Muovi un controllo MIDI…").color(Color32::from_rgb(255, 170, 70)));
-                if ui.small_button("Annulla").clicked() {
+                ui.label(RichText::new("Move a MIDI control…").color(Color32::from_rgb(255, 170, 70)));
+                if ui.small_button("Cancel").clicked() {
                     self.control.learn = None;
                 }
-            } else if ui.add_enabled(ok, egui::Button::new("Impara (muovi un controllo)")).on_hover_text("Premi, poi muovi la manopola o il tasto MIDI da collegare").clicked() {
+            } else if ui.add_enabled(ok, egui::Button::new("Learn (move a control)")).on_hover_text("Press, then move the MIDI knob or key to map").clicked() {
                 let t = match self.control.pick {
                     0 => Some(MidiTarget::Master),
                     1 => Some(MidiTarget::PlayStop),

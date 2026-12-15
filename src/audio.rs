@@ -49,13 +49,13 @@ impl Audio {
         let mut a = Audio { _stream: None, mix: mix.clone(), rate: 48000, clips: HashMap::new(), error: None };
         let host = cpal::default_host();
         let Some(dev) = host.default_output_device() else {
-            a.error = Some("Nessuna uscita audio trovata".into());
+            a.error = Some("No audio output found".into());
             return a;
         };
         let cfg = match dev.default_output_config() {
             Ok(c) => c,
             Err(e) => {
-                a.error = Some(format!("Uscita audio non disponibile: {e}"));
+                a.error = Some(format!("Audio output not available: {e}"));
                 return a;
             }
         };
@@ -68,7 +68,7 @@ impl Audio {
             cpal::SampleFormat::I16 => dev.build_output_stream(&config, move |out: &mut [i16], _| fill(&mix, out, channels, |v| (v * 32767.0) as i16), err, None),
             cpal::SampleFormat::U16 => dev.build_output_stream(&config, move |out: &mut [u16], _| fill(&mix, out, channels, |v| ((v * 0.5 + 0.5) * 65535.0) as u16), err, None),
             f => {
-                a.error = Some(format!("Formato audio non gestito: {f:?}"));
+                a.error = Some(format!("Audio format not handled: {f:?}"));
                 return a;
             }
         };
@@ -77,7 +77,7 @@ impl Audio {
                 let _ = s.play();
                 a._stream = Some(s);
             }
-            Err(e) => a.error = Some(format!("Uscita audio non avviabile: {e}")),
+            Err(e) => a.error = Some(format!("Audio output can't start: {e}")),
         }
         a
     }
@@ -94,7 +94,7 @@ impl Audio {
             .name("audio".into())
             .spawn(move || {
                 let Some(ffmpeg) = crate::video::find_tool("ffmpeg") else {
-                    *c2.error.lock().unwrap() = Some("FFmpeg non trovato: serve per leggere l'audio".into());
+                    *c2.error.lock().unwrap() = Some("FFmpeg not found: it's needed to read sound".into());
                     c2.done.store(true, Ordering::Relaxed);
                     return;
                 };
@@ -113,7 +113,7 @@ impl Audio {
                 let mut child = match child {
                     Ok(c) => c,
                     Err(e) => {
-                        *c2.error.lock().unwrap() = Some(format!("FFmpeg non avviabile: {e}"));
+                        *c2.error.lock().unwrap() = Some(format!("FFmpeg can't start: {e}"));
                         c2.done.store(true, Ordering::Relaxed);
                         return;
                     }
@@ -135,7 +135,7 @@ impl Audio {
                 }
                 let _ = child.wait();
                 if c2.data.read().unwrap().is_empty() {
-                    *c2.error.lock().unwrap() = Some("Il file non contiene audio leggibile".into());
+                    *c2.error.lock().unwrap() = Some("The file has no readable sound".into());
                 }
                 c2.done.store(true, Ordering::Relaxed);
             })
@@ -177,9 +177,9 @@ impl Audio {
         let voices: Vec<String> = m
             .voices
             .iter()
-            .map(|v| format!("{} a {:.2} s, volume {:.2}, campioni letti {}", v.path, v.pos / self.rate as f64, v.gain, v.clip.data.read().map(|d| d.len() / 2).unwrap_or(0)))
+            .map(|v| format!("{} at {:.2} s, volume {:.2}, samples read {}", v.path, v.pos / self.rate as f64, v.gain, v.clip.data.read().map(|d| d.len() / 2).unwrap_or(0)))
             .collect();
-        format!("uscita audio: {} Hz, {}\nin riproduzione: {}\nvoci:\n{}\n", self.rate, if self._stream.is_some() { "aperta" } else { "non disponibile" }, m.playing, voices.join("\n"))
+        format!("audio output: {} Hz, {}\nplaying: {}\nvoices:\n{}\n", self.rate, if self._stream.is_some() { "open" } else { "not available" }, m.playing, voices.join("\n"))
     }
 
     /// A problem with a sound file, to show once.

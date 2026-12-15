@@ -61,7 +61,7 @@ fn normalize(a: &Value) -> Value {
 /// and nothing changes then.
 fn patch<T: Serialize + DeserializeOwned>(obj: &mut T, a: &Value, skip: &[&str]) -> Result<Vec<String>, String> {
     let mut v = serde_json::to_value(&*obj).map_err(|e| e.to_string())?;
-    let m = v.as_object_mut().ok_or("non modificabile")?;
+    let m = v.as_object_mut().ok_or("can't be changed")?;
     let mut changed = vec![];
     if let Some(args) = a.as_object() {
         for (k, val) in args {
@@ -69,16 +69,16 @@ fn patch<T: Serialize + DeserializeOwned>(obj: &mut T, a: &Value, skip: &[&str])
                 continue;
             }
             if k == "id" {
-                return Err("l'id non si può cambiare".into());
+                return Err("the id can't be changed".into());
             }
             if !m.contains_key(k) {
-                return Err(format!("campo sconosciuto «{k}». Campi: {}", m.keys().filter(|k| *k != "id").cloned().collect::<Vec<_>>().join(", ")));
+                return Err(format!("unknown field “{k}”. Fields: {}", m.keys().filter(|k| *k != "id").cloned().collect::<Vec<_>>().join(", ")));
             }
             m.insert(k.clone(), val.clone());
             changed.push(k.clone());
         }
     }
-    *obj = serde_json::from_value(v).map_err(|e| format!("valore non valido: {e}"))?;
+    *obj = serde_json::from_value(v).map_err(|e| format!("invalid value: {e}"))?;
     Ok(changed)
 }
 
@@ -90,14 +90,14 @@ fn step<'a>(v: &'a mut Value, part: &str) -> Result<&'a mut Value, String> {
     match v {
         Value::Object(m) => {
             let keys = m.keys().cloned().collect::<Vec<_>>().join(", ");
-            m.get_mut(part).ok_or_else(|| format!("«{part}» non c'è; ci sono: {keys}"))
+            m.get_mut(part).ok_or_else(|| format!("“{part}” isn't there; there are: {keys}"))
         }
         Value::Array(list) => {
             let n = list.len();
-            let i: usize = part.parse().map_err(|_| format!("«{part}»: serve un numero (0..{})", n.saturating_sub(1)))?;
-            list.get_mut(i).ok_or_else(|| format!("indice {i} fuori dall'elenco (ne ha {n})"))
+            let i: usize = part.parse().map_err(|_| format!("“{part}”: needs a number (0..{})", n.saturating_sub(1)))?;
+            list.get_mut(i).ok_or_else(|| format!("index {i} outside the list (it has {n})"))
         }
-        _ => Err(format!("«{part}»: questo valore non ha parti")),
+        _ => Err(format!("“{part}”: this value has no parts")),
     }
 }
 
@@ -118,11 +118,11 @@ impl App {
 
     pub(crate) fn layer_screens_json(&self, l: &Layer) -> Value {
         if l.screens.is_empty() {
-            return json!("tutti");
+            return json!("all");
         }
         let list: Vec<Value> = self.project.stage.screens.iter().filter(|s| l.screens.contains(&s.id)).map(|s| json!({ "id": s.id, "name": s.name })).collect();
         if list.is_empty() {
-            json!("nessuno")
+            json!("none")
         } else {
             json!(list)
         }
@@ -149,7 +149,7 @@ impl App {
 
     fn source_name(&self, key: u32) -> String {
         if key >= PROJECTOR_SOURCE {
-            self.project.stage.projectors.iter().find(|p| p.source_key() == key).map(|p| format!("Proiettore · {}", p.name)).unwrap_or_else(|| "?".into())
+            self.project.stage.projectors.iter().find(|p| p.source_key() == key).map(|p| format!("Projector · {}", p.name)).unwrap_or_else(|| "?".into())
         } else {
             self.project.stage.screens.iter().find(|s| s.id == key).map(|s| s.name.clone()).unwrap_or_else(|| "?".into())
         }
@@ -168,33 +168,33 @@ impl App {
     }
 
     fn screen_idx(&self, v: Option<&Value>) -> Result<usize, String> {
-        let v = v.ok_or("manca \"screen\" (id o nome)")?;
-        self.project.stage.screens.iter().position(|s| named(v, s.id as u64, &s.name)).ok_or_else(|| format!("schermo {v} non trovato"))
+        let v = v.ok_or("missing \"screen\" (id or name)")?;
+        self.project.stage.screens.iter().position(|s| named(v, s.id as u64, &s.name)).ok_or_else(|| format!("screen {v} not found"))
     }
 
     fn projector_idx(&self, v: Option<&Value>) -> Result<usize, String> {
-        let v = v.ok_or("manca \"projector\" (id o nome)")?;
-        self.project.stage.projectors.iter().position(|p| named(v, p.id as u64, &p.name)).ok_or_else(|| format!("proiettore {v} non trovato"))
+        let v = v.ok_or("missing \"projector\" (id or name)")?;
+        self.project.stage.projectors.iter().position(|p| named(v, p.id as u64, &p.name)).ok_or_else(|| format!("projector {v} not found"))
     }
 
     fn feed_idx(&self, v: Option<&Value>) -> Result<usize, String> {
-        let v = v.ok_or("manca \"virtual_output\" (id o nome dell'uscita virtuale)")?;
-        self.project.feeds.iter().position(|f| named(v, f.id as u64, &f.name)).ok_or_else(|| format!("uscita virtuale {v} non trovata"))
+        let v = v.ok_or("missing \"virtual_output\" (id or name of the virtual output)")?;
+        self.project.feeds.iter().position(|f| named(v, f.id as u64, &f.name)).ok_or_else(|| format!("virtual output {v} not found"))
     }
 
     /// A track by index or name; the open one when not given.
     fn track_idx(&self, v: Option<&Value>) -> Result<usize, String> {
         match v {
             None | Some(Value::Null) => Ok(self.project.current),
-            Some(Value::Number(n)) => n.as_u64().map(|i| i as usize).filter(|i| *i < self.project.tracks.len()).ok_or_else(|| "traccia non trovata".into()),
+            Some(Value::Number(n)) => n.as_u64().map(|i| i as usize).filter(|i| *i < self.project.tracks.len()).ok_or_else(|| "track not found".into()),
             Some(Value::String(s)) => self
                 .project
                 .tracks
                 .iter()
                 .position(|t| t.name.eq_ignore_ascii_case(s.trim()))
                 .or_else(|| s.trim().parse::<usize>().ok().filter(|i| *i < self.project.tracks.len()))
-                .ok_or_else(|| format!("traccia «{s}» non trovata")),
-            Some(v) => Err(format!("traccia {v} non valida")),
+                .ok_or_else(|| format!("track “{s}” not found")),
+            Some(v) => Err(format!("track {v} not valid")),
         }
     }
 
@@ -207,7 +207,7 @@ impl App {
             let p = &self.project.stage.projectors[self.projector_idx(a.get("projector"))?];
             Ok((p.source_key(), p.resolution))
         } else {
-            Err("indica \"screen\" o \"projector\"".into())
+            Err("give \"screen\" or \"projector\"".into())
         }
     }
 
@@ -289,13 +289,13 @@ impl App {
                 if self.ctx_obj == StageSel::Screen(s.id) {
                     self.ctx_obj = StageSel::None;
                 }
-                Ok(json!(format!("schermo «{}» eliminato", s.name)))
+                Ok(json!(format!("screen “{}” deleted", s.name)))
             })(),
             "add_projector" => (|| {
                 let id = self.project.new_projector_id();
                 let mut p = Projector {
                     id,
-                    name: format!("Proiettore {id}"),
+                    name: format!("Projector {id}"),
                     offset: [0.0, 7.0, 3.0],
                     rotation: [-15.0, 0.0, 0.0],
                     colour: [0.6, 1.0, 0.4],
@@ -328,7 +328,7 @@ impl App {
                 if self.ctx_obj == StageSel::Projector(p.id) {
                     self.ctx_obj = StageSel::None;
                 }
-                Ok(json!(format!("proiettore «{}» eliminato", p.name)))
+                Ok(json!(format!("projector “{}” deleted", p.name)))
             })(),
             "set_stage" => (|| {
                 let mut st = self.project.stage.clone();
@@ -342,7 +342,7 @@ impl App {
                 let id = self.find_layer_id_pub(a.get("layer"))?;
                 let all: Vec<u32> = self.project.stage.screens.iter().map(|s| s.id).collect();
                 let cur: Vec<u32> = {
-                    let l = self.project.track().find(id).ok_or("layer non trovato")?;
+                    let l = self.project.track().find(id).ok_or("layer not found")?;
                     if l.screens.is_empty() {
                         all.clone()
                     } else {
@@ -366,7 +366,7 @@ impl App {
                     let r = self.screen_ids(v)?;
                     want.retain(|s| !r.contains(s));
                 }
-                let l = self.project.track_mut().find_mut(id).ok_or("layer non trovato")?;
+                let l = self.project.track_mut().find_mut(id).ok_or("layer not found")?;
                 l.screens = if !all.is_empty() && all.iter().all(|s| want.contains(s)) {
                     vec![]
                 } else if want.is_empty() {
@@ -381,7 +381,7 @@ impl App {
                 let id = self.find_layer_id_pub(a.get("layer"))?;
                 let start = a.get("start_beat").and_then(|v| v.as_f64()).or_else(|| a.get("bar").and_then(|_| self.beat_from(&json!({ "bar": a["bar"] }))));
                 let t = self.project.track_mut();
-                let i = t.layers.iter().position(|l| l.id == id).ok_or("layer non trovato")?;
+                let i = t.layers.iter().position(|l| l.id == id).ok_or("layer not found")?;
                 {
                     let l = &mut t.layers[i];
                     if let Some(n) = a.get("name").and_then(|v| v.as_str()) {
@@ -405,16 +405,16 @@ impl App {
                     let row = (row as usize).min(t.layers.len());
                     t.layers.insert(row, l);
                 }
-                let l = self.project.track().find(id).cloned().ok_or("layer non trovato")?;
+                let l = self.project.track().find(id).cloned().ok_or("layer not found")?;
                 Ok(json!({ "id": l.id, "name": l.name, "start": bar_beat(l.start), "start_beat": l.start, "length_beats": l.length, "row": self.project.track().layers.iter().position(|x| x.id == id), "locked": l.locked }))
             })(),
             "set_keyframe" => (|| {
                 let id = self.find_layer_id_pub(a.get("layer"))?;
                 let beat = self.beat_from(a).unwrap_or(self.beat);
-                let key = a.get("key").and_then(|k| k.as_str()).ok_or("manca \"key\"")?.to_string();
-                let v = a.get("value").ok_or("manca \"value\"")?;
-                let l = self.project.track_mut().find_mut(id).ok_or("layer non trovato")?;
-                let d = l.kind.def(&key).ok_or_else(|| format!("il layer {} non ha il valore «{key}»", l.kind.label()))?;
+                let key = a.get("key").and_then(|k| k.as_str()).ok_or("missing \"key\"")?.to_string();
+                let v = a.get("value").ok_or("missing \"value\"")?;
+                let l = self.project.track_mut().find_mut(id).ok_or("layer not found")?;
+                let d = l.kind.def(&key).ok_or_else(|| format!("a {} layer has no value “{key}”", l.kind.label()))?;
                 let fv = crate::remote::parse_value(d.kind, v)?;
                 let local = beat - l.start;
                 l.keys.entry(key.clone()).or_default().set(local, fv);
@@ -424,19 +424,19 @@ impl App {
             "clear_keyframes" => (|| {
                 let id = self.find_layer_id_pub(a.get("layer"))?;
                 let beat = self.beat;
-                let key = a.get("key").and_then(|k| k.as_str()).ok_or("manca \"key\"")?.to_string();
-                let l = self.project.track_mut().find_mut(id).ok_or("layer non trovato")?;
+                let key = a.get("key").and_then(|k| k.as_str()).ok_or("missing \"key\"")?.to_string();
+                let l = self.project.track_mut().find_mut(id).ok_or("layer not found")?;
                 let keep = l.value(&key, beat - l.start);
                 if l.keys.remove(&key).is_none() {
-                    return Err(format!("«{key}» non ha keyframe"));
+                    return Err(format!("“{key}” has no keyframes"));
                 }
                 l.params.insert(key.clone(), keep);
-                Ok(json!(format!("keyframe di «{key}» tolti; resta il valore al cursore")))
+                Ok(json!(format!("keyframes of “{key}” removed; the value at the playhead stays")))
             })(),
 
             // ---- tracks and cues
             "add_track" => (|| {
-                let mut t = Track::new(a.get("name").and_then(|v| v.as_str()).unwrap_or("Nuova traccia"));
+                let mut t = Track::new(a.get("name").and_then(|v| v.as_str()).unwrap_or("New track"));
                 patch(&mut t, a, &["open", "name"])?;
                 self.project.tracks.push(t);
                 let i = self.project.tracks.len() - 1;
@@ -456,7 +456,7 @@ impl App {
             "delete_track" => (|| {
                 let i = self.track_idx(a.get("track"))?;
                 if self.project.tracks.len() <= 1 {
-                    return Err("è l'unica traccia: non si può eliminare".into());
+                    return Err("it's the only track: it can't be deleted".into());
                 }
                 let t = self.project.tracks.remove(i);
                 if self.project.current >= i && self.project.current > 0 {
@@ -467,11 +467,11 @@ impl App {
                 self.editors.clear();
                 self.jump(0.0);
                 self.playing = false;
-                Ok(json!(format!("traccia «{}» eliminata", t.name)))
+                Ok(json!(format!("track “{}” deleted", t.name)))
             })(),
             "move_track" => (|| {
                 let i = self.track_idx(a.get("track"))?;
-                let to = a.get("to").and_then(|v| v.as_u64()).ok_or("manca \"to\" (nuova posizione, 0 = prima)")? as usize;
+                let to = a.get("to").and_then(|v| v.as_u64()).ok_or("missing \"to\" (new position, 0 = first)")? as usize;
                 self.move_track(i, to.min(self.project.tracks.len() - 1));
                 Ok(json!(self.project.tracks.iter().map(|t| t.name.clone()).collect::<Vec<_>>()))
             })(),
@@ -487,10 +487,10 @@ impl App {
             })(),
             "update_cue" => (|| {
                 let ti = self.track_idx(a.get("track"))?;
-                let i = a.get("index").and_then(|v| v.as_u64()).ok_or("manca \"index\" (vedi list_cues)")? as usize;
+                let i = a.get("index").and_then(|v| v.as_u64()).ok_or("missing \"index\" (see list_cues)")? as usize;
                 let beat = self.beat_from(a);
                 let t = &mut self.project.tracks[ti];
-                let c = t.cues.get_mut(i).ok_or("cue non trovato")?;
+                let c = t.cues.get_mut(i).ok_or("cue not found")?;
                 if let Some(b) = beat {
                     c.beat = b.max(0.0);
                 }
@@ -504,23 +504,23 @@ impl App {
                     c.at_end = e as u8;
                 }
                 t.cues.sort_by(|x, y| x.beat.partial_cmp(&y.beat).unwrap_or(std::cmp::Ordering::Equal));
-                Ok(json!("cue aggiornato"))
+                Ok(json!("cue updated"))
             })(),
             "delete_cue" => (|| {
                 let ti = self.track_idx(a.get("track"))?;
-                let i = a.get("index").and_then(|v| v.as_u64()).ok_or("manca \"index\"")? as usize;
+                let i = a.get("index").and_then(|v| v.as_u64()).ok_or("missing \"index\"")? as usize;
                 let t = &mut self.project.tracks[ti];
                 if i >= t.cues.len() {
-                    return Err("cue non trovato".into());
+                    return Err("cue not found".into());
                 }
                 let c = t.cues.remove(i);
-                Ok(json!(format!("cue a {} eliminato", bar_beat(c.beat))))
+                Ok(json!(format!("cue at {} deleted", bar_beat(c.beat))))
             })(),
 
             // ---- virtual outputs, regions, displays
             "add_virtual_output" => (|| {
                 let id = self.project.new_feed_id();
-                let mut f = Feed::new(id, a.get("name").and_then(|v| v.as_str()).unwrap_or(&format!("Uscita {id}")), [1920, 1080], vec![]);
+                let mut f = Feed::new(id, a.get("name").and_then(|v| v.as_str()).unwrap_or(&format!("Output {id}")), [1920, 1080], vec![]);
                 let mut sources = vec![];
                 for s in a.get("screens").map(|v| self.screen_ids(v)).transpose()?.unwrap_or_default() {
                     if let Some(sc) = self.project.stage.screens.iter().find(|x| x.id == s) {
@@ -561,7 +561,7 @@ impl App {
                         o.feed = 0;
                     }
                 }
-                Ok(json!(format!("uscita virtuale «{}» eliminata", f.name)))
+                Ok(json!(format!("virtual output “{}” deleted", f.name)))
             })(),
             "add_region" => (|| {
                 let i = self.feed_idx(a.get("virtual_output"))?;
@@ -575,9 +575,9 @@ impl App {
             })(),
             "update_region" => (|| {
                 let i = self.feed_idx(a.get("virtual_output"))?;
-                let ri = a.get("region").and_then(|v| v.as_u64()).ok_or("manca \"region\" (indice, vedi get_virtual_output)")? as usize;
+                let ri = a.get("region").and_then(|v| v.as_u64()).ok_or("missing \"region\" (index, see get_virtual_output)")? as usize;
                 let src = if a.get("screen").is_some() || a.get("projector").is_some() { Some(self.source_of(a)?.0) } else { None };
-                let r = self.project.feeds[i].regions.get_mut(ri).ok_or("regione non trovata")?;
+                let r = self.project.feeds[i].regions.get_mut(ri).ok_or("region not found")?;
                 let mut nr = r.clone();
                 patch(&mut nr, a, &["virtual_output", "region", "screen", "projector"])?;
                 if let Some(s) = src {
@@ -588,18 +588,18 @@ impl App {
             })(),
             "delete_region" => (|| {
                 let i = self.feed_idx(a.get("virtual_output"))?;
-                let ri = a.get("region").and_then(|v| v.as_u64()).ok_or("manca \"region\"")? as usize;
+                let ri = a.get("region").and_then(|v| v.as_u64()).ok_or("missing \"region\"")? as usize;
                 if ri >= self.project.feeds[i].regions.len() {
-                    return Err("regione non trovata".into());
+                    return Err("region not found".into());
                 }
                 self.project.feeds[i].regions.remove(ri);
                 self.map.region = None;
                 Ok(self.feed_json(&self.project.feeds[i]))
             })(),
             "assign_display" => (|| {
-                let dev = a.get("device").and_then(|d| d.as_str()).ok_or("manca \"device\" (vedi list_outputs)")?.to_string();
+                let dev = a.get("device").and_then(|d| d.as_str()).ok_or("missing \"device\" (see list_outputs)")?.to_string();
                 if !self.displays.iter().any(|d| d.device == dev) {
-                    return Err(format!("display {dev} non collegato"));
+                    return Err(format!("display {dev} not connected"));
                 }
                 let feed = match a.get("virtual_output") {
                     None => None,
@@ -608,7 +608,7 @@ impl App {
                     Some(v) => Some(self.project.feeds[self.feed_idx(Some(v))?].id),
                 };
                 self.mapping_mut_pub(&dev);
-                let o = self.project.outputs.iter_mut().find(|o| o.device == dev).ok_or("display non trovato")?;
+                let o = self.project.outputs.iter_mut().find(|o| o.device == dev).ok_or("display not found")?;
                 if let Some(f) = feed {
                     o.feed = f;
                 }
@@ -617,7 +617,7 @@ impl App {
                 }
                 if let Some(v) = a.get("quality") {
                     let names: Vec<&str> = OUTPUT_QUALITY.iter().map(|q| q.0).collect();
-                    o.quality = choice(v, &names).ok_or_else(|| format!("qualità: {}", names.join(", ")))?;
+                    o.quality = choice(v, &names).ok_or_else(|| format!("quality: {}", names.join(", ")))?;
                 }
                 let o = o.clone();
                 if let Some(on) = a.get("on").and_then(|v| v.as_bool()) {
@@ -635,7 +635,7 @@ impl App {
             "update_show" => (|| {
                 const OTHER: &[&str] = &["stage", "tracks", "feeds", "outputs", "current", "next_id", "preview_layout"];
                 if let Some(k) = a.as_object().and_then(|m| m.keys().find(|k| OTHER.contains(&k.as_str()))) {
-                    return Err(format!("«{k}» si cambia con gli strumenti dedicati o con set_show_data"));
+                    return Err(format!("“{k}” is changed with its own tools or with set_show_data"));
                 }
                 let mut p = self.project.clone();
                 patch(&mut p, a, &[])?;
@@ -643,8 +643,8 @@ impl App {
                 Ok(json!({ "name": self.project.name, "fps": self.project.fps, "output_fps": self.project.output_fps, "master_brightness": self.project.master_brightness }))
             })(),
             "set_show_data" => (|| {
-                let path = a.get("path").and_then(|p| p.as_str()).filter(|p| !p.trim().is_empty()).ok_or("manca \"path\" (es. stage.screens.0.offset)")?;
-                let value = a.get("value").ok_or("manca \"value\"")?.clone();
+                let path = a.get("path").and_then(|p| p.as_str()).filter(|p| !p.trim().is_empty()).ok_or("missing \"path\" (e.g. stage.screens.0.offset)")?;
+                let value = a.get("value").ok_or("missing \"value\"")?.clone();
                 let mut v = serde_json::to_value(&self.project).map_err(|e| e.to_string())?;
                 {
                     let mut cur = &mut v;
@@ -653,9 +653,9 @@ impl App {
                     }
                     *cur = value;
                 }
-                let mut p: Project = serde_json::from_value(v).map_err(|e| format!("valore non valido per «{path}»: {e}"))?;
+                let mut p: Project = serde_json::from_value(v).map_err(|e| format!("invalid value for “{path}”: {e}"))?;
                 if p.tracks.is_empty() {
-                    return Err("lo spettacolo deve avere almeno una traccia".into());
+                    return Err("the show must have at least one track".into());
                 }
                 p.current = p.current.min(p.tracks.len() - 1);
                 let max_id = p.tracks.iter().flat_map(|t| t.layers.iter().map(|l| l.id)).max().unwrap_or(0);
@@ -669,7 +669,7 @@ impl App {
                 }
                 let len = self.project.track().length_beats;
                 self.beat = self.beat.min(len);
-                Ok(json!(format!("«{path}» cambiato")))
+                Ok(json!(format!("“{path}” changed")))
             })(),
             "undo" => {
                 self.undo();
@@ -680,7 +680,7 @@ impl App {
                 Ok(json!(self.status))
             }
             "set_view" => (|| {
-                let v = a.get("view").and_then(|v| v.as_str()).ok_or("manca \"view\" (Stage o Feed)")?.to_lowercase();
+                let v = a.get("view").and_then(|v| v.as_str()).ok_or("missing \"view\" (Stage or Feed)")?.to_lowercase();
                 self.view_mode = if v.starts_with('f') || v.starts_with('o') || v.contains("mapp") { crate::app::ViewMode::Outputs } else { crate::app::ViewMode::Stage };
                 Ok(json!(if self.view_mode == crate::app::ViewMode::Stage { "Stage" } else { "Feed" }))
             })(),
@@ -693,21 +693,21 @@ impl App {
                 Ok(json!(bar_beat(self.beat)))
             }
             "open_show" => (|| {
-                let p = std::path::PathBuf::from(a.get("path").and_then(|p| p.as_str()).ok_or("manca \"path\"")?);
+                let p = std::path::PathBuf::from(a.get("path").and_then(|p| p.as_str()).ok_or("missing \"path\"")?);
                 let pr = crate::app::load(&p)?;
                 self.set_project(pr);
-                self.status = format!("Aperto: {}", p.display());
+                self.status = format!("Opened: {}", p.display());
                 self.path = Some(p);
                 Ok(json!(self.project.name))
             })(),
             "save_show_as" => (|| {
-                let mut p = std::path::PathBuf::from(a.get("path").and_then(|p| p.as_str()).ok_or("manca \"path\"")?);
+                let mut p = std::path::PathBuf::from(a.get("path").and_then(|p| p.as_str()).ok_or("missing \"path\"")?);
                 if p.extension().is_none() {
                     p.set_extension("videopizza");
                 }
                 let s = serde_json::to_string_pretty(&self.project).map_err(|e| e.to_string())?;
-                std::fs::write(&p, s).map_err(|e| format!("non salvato: {e}"))?;
-                self.status = format!("Salvato: {}", p.display());
+                std::fs::write(&p, s).map_err(|e| format!("not saved: {e}"))?;
+                self.status = format!("Saved: {}", p.display());
                 self.path = Some(p.clone());
                 Ok(json!(p.to_string_lossy()))
             })(),
@@ -718,7 +718,7 @@ impl App {
 
     fn cmd_keyframes(&self, a: &Value) -> Result<Value, String> {
         let id = self.find_layer_id_pub(a.get("layer"))?;
-        let l = self.project.track().find(id).ok_or("layer non trovato")?;
+        let l = self.project.track().find(id).ok_or("layer not found")?;
         let only = a.get("key").and_then(|k| k.as_str());
         let mut out = serde_json::Map::new();
         for (k, seq) in &l.keys {
@@ -735,7 +735,7 @@ impl App {
         let id = self.project.new_screen_id();
         let mut s = Screen {
             id,
-            name: format!("Schermo {id}"),
+            name: format!("Screen {id}"),
             offset: [0.0, 1.6, 3.0],
             rotation: [0.0, 0.0, 0.0],
             size: [4.0, 2.25],
@@ -752,7 +752,7 @@ impl App {
         if let Some(t) = target {
             if t.as_str().map(|x| x.eq_ignore_ascii_case("new") || x.eq_ignore_ascii_case("nuova")).unwrap_or(false) {
                 let fid = self.project.new_feed_id();
-                self.project.feeds.push(Feed::new(fid, &format!("Uscita {}", s.name), s.resolution, vec![Region::full(&s, 0.0, 0.0)]));
+                self.project.feeds.push(Feed::new(fid, &format!("Output {}", s.name), s.resolution, vec![Region::full(&s, 0.0, 0.0)]));
             } else {
                 let i = self.feed_idx(Some(&t))?;
                 let x = next_x(&self.project.feeds[i]);

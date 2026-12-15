@@ -16,7 +16,7 @@ function Send($method, $params) {
     $msg = @{ jsonrpc = "2.0"; id = $script:id; method = $method; params = $params } | ConvertTo-Json -Depth 10 -Compress
     $w.WriteLine($msg); $w.Flush()
     $line = $p.StandardOutput.ReadLine()
-    if ($line.Length -gt 600) { $line = $line.Substring(0, 600) + " …(" + $line.Length + " caratteri)" }
+    if ($line.Length -gt 600) { $line = $line.Substring(0, 600) + " …(" + $line.Length + " characters)" }
     $script:log += ">> $method $(($params | ConvertTo-Json -Depth 10 -Compress))"
     $script:log += "<< $line"
 }
@@ -26,8 +26,8 @@ if ($Mode -eq "show") {
     Send "tools/call" @{ name = "videopizza_status"; arguments = @{} }
     Send "tools/call" @{ name = "list_layers"; arguments = @{} }
     Send "tools/call" @{ name = "play"; arguments = @{} }
-    Send "tools/call" @{ name = "set_layer_value"; arguments = @{ layer = "Strobo finale"; key = "opacity"; value = 0.2 } }
-    Send "tools/call" @{ name = "delete_layer"; arguments = @{ layer = "Grana" } }
+    Send "tools/call" @{ name = "set_layer_value"; arguments = @{ layer = "Final strobe"; key = "opacity"; value = 0.2 } }
+    Send "tools/call" @{ name = "delete_layer"; arguments = @{ layer = "Grain" } }
     Send "tools/call" @{ name = "screenshot"; arguments = @{} }
     $w.Close(); $p.WaitForExit(5000) | Out-Null
     $log | Out-File -FilePath $Out -Encoding utf8
@@ -35,10 +35,10 @@ if ($Mode -eq "show") {
 }
 Send "tools/list" @{}
 Send "tools/call" @{ name = "videopizza_status"; arguments = @{} }
-Send "tools/call" @{ name = "set_layer_value"; arguments = @{ layer = "Strobo finale"; key = "opacity"; value = 0.5 } }
+Send "tools/call" @{ name = "set_layer_value"; arguments = @{ layer = "Final strobe"; key = "opacity"; value = 0.5 } }
 Send "tools/call" @{ name = "goto"; arguments = @{ bar = "9.1" } }
 Send "tools/call" @{ name = "play"; arguments = @{} }
-Send "tools/call" @{ name = "add_layer"; arguments = @{ kind = "Colore"; start_beat = 4; row = 0 } }
+Send "tools/call" @{ name = "add_layer"; arguments = @{ kind = "Colour"; start_beat = 4; row = 0 } }
 Send "tools/call" @{ name = "screenshot"; arguments = @{} }
 $w.Close()
 $p.WaitForExit(5000) | Out-Null

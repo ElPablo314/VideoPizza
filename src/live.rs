@@ -158,7 +158,7 @@ pub fn open(device: &str) -> Arc<LiveClip> {
         return clip;
     }
     let Some(ff) = find_tool("ffmpeg") else {
-        *clip.error.lock().unwrap() = Some("FFmpeg non trovato: serve per gli ingressi live".into());
+        *clip.error.lock().unwrap() = Some("FFmpeg not found: it's needed for live inputs".into());
         return clip;
     };
     let device = device.to_string();
@@ -176,7 +176,7 @@ pub fn open(device: &str) -> Arc<LiveClip> {
                 Ok(c) => c,
                 Err(e) => {
                     if let Some(c) = weak.upgrade() {
-                        *c.error.lock().unwrap() = Some(format!("FFmpeg non avviabile: {e}"));
+                        *c.error.lock().unwrap() = Some(format!("FFmpeg can't start: {e}"));
                     }
                     return;
                 }
@@ -208,8 +208,8 @@ pub fn open(device: &str) -> Arc<LiveClip> {
                 let _ = child.wait();
                 if let Some(c) = weak.upgrade() {
                     let log = errlog.lock().unwrap().clone();
-                    let why = if log.contains("Could not find") || log.contains("I/O error") { "dispositivo non trovato o già in uso" } else { "nessuna immagine dal dispositivo" };
-                    *c.error.lock().unwrap() = Some(format!("Ingresso live «{device}»: {why}"));
+                    let why = if log.contains("Could not find") || log.contains("I/O error") { "device not found or already in use" } else { "no picture from the device" };
+                    *c.error.lock().unwrap() = Some(format!("Live input “{device}”: {why}"));
                 }
                 return;
             };
@@ -223,7 +223,7 @@ pub fn open(device: &str) -> Arc<LiveClip> {
                 let mut buf = vec![0u8; size];
                 if out.read_exact(&mut buf).is_err() {
                     if let Some(c) = weak.upgrade() {
-                        *c.error.lock().unwrap() = Some(format!("Ingresso live «{device}» interrotto"));
+                        *c.error.lock().unwrap() = Some(format!("Live input “{device}” stopped"));
                     }
                     break;
                 }

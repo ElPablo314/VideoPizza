@@ -129,13 +129,13 @@ mod win {
             return "sconosciuto";
         }
         match s {
-            1 => "possono comparire",
-            2 => "bloccate (app a tutto schermo)",
-            3 => "bloccate (gioco a tutto schermo)",
-            4 => "bloccate (presentazione)",
-            5 => "possono comparire",
-            6 => "bloccate (non disturbare / app a tutto schermo)",
-            7 => "bloccate (app a tutto schermo)",
+            1 => "can appear",
+            2 => "blocked (full-screen app)",
+            3 => "blocked (full-screen game)",
+            4 => "blocked (presentation)",
+            5 => "can appear",
+            6 => "blocked (do not disturb / full-screen app)",
+            7 => "blocked (full-screen app)",
             _ => "sconosciuto",
         }
     }
