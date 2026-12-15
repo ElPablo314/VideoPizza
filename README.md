@@ -83,9 +83,11 @@ Shows saved by older versions, whose layer and clip names were in Italian, still
 * `cargo test` runs the tests (model, timeline, warp, timecode, files for the chat, MCP protocol).
 * The **Tests** workflow (`.github/workflows/tests.yml`) builds and tests the code on every push
   and every pull request.
-* Publishing a GitHub *Release* with a tag such as `v0.2.0` makes the **Release** workflow build,
-  test and attach the ready-to-use zip (`dist/release.ps1`: program, FFmpeg, guide, example show
-  and test media). The same package can be tried locally with `tools/release_test.ps1`.
+* Pushing a tag such as `v0.2.0` (`git tag v0.2.0` then `git push origin v0.2.0`) makes the
+  **Release** workflow build, test, create the GitHub release and attach the ready-to-use zip
+  (`dist/release.ps1`: program, FFmpeg, guide, example show and test media). A tag with a dash,
+  like `v0.1.0-beta`, becomes a pre-release. A release published by hand on GitHub gets the zip
+  too. The same package can be tried locally with `tools/release_test.ps1`.
 
 ## Contributing
 
