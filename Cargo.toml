@@ -1,0 +1,27 @@
+[package]
+name = "videopizza"
+version = "0.1.0"
+edition = "2021"
+description = "Media server per spettacoli dal vivo: palco 3D, timeline a battiti, mapping, uscite su display e NDI"
+license = "GPL-3.0-or-later"
+readme = "README.md"
+
+[dependencies]
+eframe = "0.31"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif", "tiff", "webp", "tga"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rfd = "0.15"
+rayon = "1"
+snap = "1.1.2"
+cpal = "0.15"
+midir = "0.10"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = "0.30"
+
+[profile.dev]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 2

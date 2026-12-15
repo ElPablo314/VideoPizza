@@ -1,0 +1,45 @@
+﻿VIDEOPIZZA — regia video per spettacoli
+=======================================
+
+AVVIO
+  Fai doppio clic su  VideoPizza.exe
+  Si apre con uno spettacolo di prova. Da File puoi aprire, salvare
+  (file .videopizza) o creare un nuovo spettacolo.
+
+COSA SERVE (FACOLTATIVO)
+  - File video (MP4, MOV, AVI, MKV...): serve FFmpeg installato sul computer.
+    Su questo PC è già installato. Su un altro PC:
+      winget install Gyan.FFmpeg
+  - Uscita NDI: serve "NDI Tools" o "NDI Runtime" (dal sito ufficiale NDI).
+    Su questo PC è già installato.
+  - Senza questi due, tutto il resto funziona (immagini PNG/JPG, contenuti
+    generati, palco 3D, timeline, mapping, uscite sui display).
+
+COMANDI PRINCIPALI
+  Stage / Feed           in alto a sinistra: palco 3D oppure mapping e uscite
+  Tasto destro           su uno schermo o proiettore nello Stage: dettagli
+                         sul vuoto dello Stage: barra laterale
+  Spazio                 play / stop
+  Clic su un layer       apre la sua finestra
+  Tasto destro righello  nuove sezioni e note
+  Lista tracce           più tracce insieme (play, pausa, stop, salta)
+  F1                     tutte le scorciatoie
+
+CONTROLLO DA CLAUDE (MCP)
+  videopizza-mcp.exe permette a Claude di leggere e comandare VideoPizza aperto
+  (play, posizione, tracce, layer, schermi, uscite, screenshot).
+  Claude Code:   claude mcp add videopizza "<questa cartella>\videopizza-mcp.exe"
+  Claude Desktop: Aiuto > Controllo da Claude (MCP) mostra la riga da copiare.
+  Funziona solo su questo computer. In Show mode l'MCP puo' solo leggere.
+
+CARTELLE
+  VideoPizza.exe         il programma
+  videopizza-mcp.exe     il collegamento per Claude (MCP)
+  icona.png              l'icona (pizza diavola)
+  Codice sorgente\       il codice completo in Rust (eframe/egui)
+
+RICOMPILARE DAL CODICE (solo se serve)
+  1. Installa Rust (rustup.rs) con il toolchain "stable-x86_64-pc-windows-gnu"
+     e MinGW-w64 (winget install BrechtSanders.WinLibs.POSIX.UCRT).
+  2. Nella cartella "Codice sorgente" esegui:   cargo build --release
+  3. Il programma si trova in  target\release\videopizza.exe

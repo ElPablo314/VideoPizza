@@ -1,0 +1,49 @@
+VIDEOPIZZA - regia video per spettacoli dal vivo
+================================================
+
+PER INIZIARE
+  1. Copia tutta questa cartella dove vuoi (anche su una chiavetta).
+  2. Fai doppio clic su  VideoPizza.exe  (non serve installare niente).
+  3. Se Windows mostra "PC protetto da Windows": clicca
+     "Ulteriori informazioni" e poi "Esegui comunque".
+  4. Da File > Apri... apri  Esempio.videopizza  per vedere uno spettacolo
+     completo di prova.
+
+  Tutte le funzioni, con le immagini, sono spiegate in
+  "Guida VideoPizza.pdf".
+
+COSA C'E' NELLA CARTELLA
+  VideoPizza.exe          il programma
+  ffmpeg.exe, ffprobe.exe servono per leggere video e audio: lasciali qui,
+                          accanto a VideoPizza.exe
+  Esempio.videopizza      uno spettacolo di prova
+  Media di prova\         un video, un'immagine e due audio da trascinare
+                          nella timeline
+  Guida VideoPizza.pdf    la guida
+  videopizza-mcp.exe      serve alla "Chat con Claude" e per collegare
+                          VideoPizza a Claude: lascialo accanto a VideoPizza.exe
+  VideoPizza.ico          l'icona (per un collegamento sul desktop)
+  FFmpeg-LICENZA.txt      la licenza di FFmpeg
+
+COSA SERVE
+  - Windows 10 o 11 a 64 bit, con una scheda video che supporti OpenGL 3.3.
+  - Facoltativo: "NDI Tools" (gratuito, dal sito di NDI) per mandare le
+    uscite in rete e ricevere sorgenti NDI (layer "Ingresso NDI").
+  - Facoltativo: Claude Code installato e con l'accesso fatto, per
+    Aiuto > Chat con Claude (comandi a parole, anche "carica i video
+    della cartella ... sul desktop").
+
+COMANDI PRINCIPALI
+  Spazio                  play / stop
+  Stage / Feed            in alto al centro: palco 3D oppure mapping e uscite
+  Tasto destro            su uno schermo o un proiettore: le sue proprieta'
+                          sul vuoto del palco: impostazioni
+                          sul vuoto della timeline: nuovo layer, anche
+                          Ingresso live (schede, webcam) e Ingresso NDI
+  Trascina file           video, immagini e audio direttamente nella timeline
+  Show mode               blocca VideoPizza a tutto schermo per lo spettacolo
+  Vista                   mostra o nasconde fps e utilizzo GPU, CPU e RAM
+  F1                      tutte le scorciatoie
+
+FFmpeg (ffmpeg.org) e' distribuito con licenza GPL: vedi FFmpeg-LICENZA.txt.
+Il codice sorgente di FFmpeg e' su https://ffmpeg.org e https://www.gyan.dev/ffmpeg/builds/

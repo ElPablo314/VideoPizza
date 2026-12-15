@@ -1,0 +1,64 @@
+# CD: quando pubblichi una release su GitHub (es. tag v0.2.0) compila VideoPizza, fa i test e
+# allega alla release lo zip pronto da usare: programma, server MCP, FFmpeg, guida, LEGGIMI,
+# spettacolo di esempio e media di prova. Si può anche avviare a mano (Actions › Run workflow):
+# allora lo zip resta tra gli artefatti dell'esecuzione.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pacchetto:
+    name: Pacchetto Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          update: false
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: MinGW nel PATH
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+
+      - name: Rust (toolchain GNU)
+        shell: pwsh
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --release --locked
+
+      - name: Compila
+        run: cargo build --release --locked
+
+      - name: Prepara la cartella e lo zip
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'prova-' + $env:GITHUB_SHA.Substring(0, 7) }
+          ./dist/release.ps1 -Version $v
+
+      - name: Allega lo zip alla release
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$env:ZIP" --clobber
+
+      - name: Salva lo zip tra gli artefatti
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: VideoPizza
+          path: ${{ env.ZIP }}

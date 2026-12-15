@@ -1,0 +1,26 @@
+# build output
+/target/
+
+# test pictures and logs from development
+/shots/
+*.tempi
+
+# big test video (the small test media stay)
+/test-media/prova4k60.mp4
+
+# programs that are downloaded separately (FFmpeg, NDI)
+ffmpeg.exe
+ffprobe.exe
+*.dll
+
+# development notes and personal scripts, not part of the program
+/MECHANICS.md
+/mechanics.json
+/tools/update_desktop.ps1
+/tools/update_friend.ps1
+/tools/github_prep.ps1
+/tools/github_publish.ps1
+
+# shows and settings saved while testing
+*.videopizza
+remote.json
