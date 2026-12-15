@@ -26,6 +26,55 @@ mapping onto LED screens and projectors, and outputs to displays and to the netw
 
 The full guide, with pictures, is in [`guide/VideoPizza Guide.pdf`](guide/VideoPizza%20Guide.pdf).
 
+## Pictures
+
+| | |
+|---|---|
+| ![Layer window](guide/img/02-editor.jpg) Every layer value in one window, with keyframes | ![Mapping](guide/img/11-mapping.jpg) Mapping: stage screens on the left, an output and its regions on the right |
+| ![Warping](guide/img/12-deform.jpg) Keystone and warp on a region | ![Outputs](guide/img/13-outputs.jpg) Displays on the graphics card and NDI outputs |
+| ![Tracks](guide/img/05-tracks.jpg) Several tracks playing together | ![Chat with Claude](guide/img/16-chat.jpg) Chat with Claude: commands in plain words |
+| ![Screen properties](guide/img/06-objmenu.jpg) Right-click a screen for its properties | ![NDI input](guide/img/17-ndi.jpg) An NDI input layer receiving VideoPizza's own NDI output |
+
+## Performance
+
+Measured on 15 December 2026 with `tools/benchmark.ps1`. Each run plays 1 to 8 full-screen 4K
+video layers together on a 3840×2160 LED screen of the 3D stage: 5 seconds of warm-up, then 10
+seconds of measurement.
+
+Computer: ASUS TUF Gaming F16 laptop, Intel Core i7-14650HX, NVIDIA GeForce RTX 5070 Laptop GPU,
+16 GB RAM, 1920×1200 display at 165 Hz (so 165 fps is the ceiling).
+Videos: H.264 3840×2160 at 60 fps; HAP 3840×2160 at 60, 30 and 29.97 fps.
+
+| Video | Drawing on | Layers | Output fps | Video frames/s on the card | Decoded frames on time |
+|---|---|---:|---:|---:|---:|
+| H.264 4K | graphics card | 1 | 165 | 60 | 98 % |
+| H.264 4K | graphics card | 2 | 165 | 120 | 97 % |
+| H.264 4K | graphics card | 4 | 158 | 240 | 89 % |
+| H.264 4K | graphics card | 8 | 130 | 50 | 0 % |
+| HAP 4K | graphics card | 1 | 165 | 60 | 100 % |
+| HAP 4K | graphics card | 2 | 165 | 90 | 100 % |
+| HAP 4K | graphics card | 4 | 160 | 150 | 100 % |
+| HAP 4K | graphics card | 8 | 159 | 300 | 100 % |
+| H.264 4K | processor | 1 | 28 | – | 96 % |
+| H.264 4K | processor | 2 | 21 | – | 93 % |
+| H.264 4K | processor | 4 | 13 | – | 76 % |
+| HAP 4K | processor | 1 | 26 | – | 100 % |
+| HAP 4K | processor | 2 | 22 | – | 100 % |
+| HAP 4K | processor | 4 | 14 | – | 100 % |
+
+What it means:
+- On the graphics card, **up to 4 H.264 4K60 videos** play together at full rate (240 video frames
+  per second), decoded by the NVIDIA card. At 8 the video decoder can't keep up: the program still
+  draws at 130 fps, but the videos stall.
+- **HAP** goes straight to the graphics card: **8 HAP 4K videos** play together with every frame
+  on time (300 video frames per second, the sum of the clips' rates) and the program at ~160 fps.
+  HAP is the format to use for big shows.
+- Drawing on the processor (only a fallback, for computers without OpenGL 3.3) manages one or two
+  4K videos at 20–30 fps.
+
+Run `tools/benchmark.ps1 -H264 <4K file.mp4> -HapFolder <folder of HAP .mov files>` to measure
+your own computer; the results are written to `target/bench/results.md`.
+
 ## Download and use
 
 The program needs no installation: just VideoPizza.exe, with `ffmpeg.exe` and `ffprobe.exe`
